@@ -89,6 +89,8 @@ body.touch .tb{display:flex}
 #go:focus-visible,#fist:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media (max-width:420px){#start ul{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){#stars.flash .on{animation:none}}
+.bub{position:fixed;left:0;top:0;padding:6px 11px;border-radius:14px;background:#fff;color:#111;font:800 14px/1.15 var(--font);text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.45);white-space:nowrap;will-change:transform;pointer-events:none}
+.bub:after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
 </style>
 
 <canvas id="c"></canvas>
@@ -507,7 +509,7 @@ function weaponMesh(i){
   const me=mk(L);me.visible=false;return me}
 function pedNew(cop){
   const h=buildHuman({skin:pick(SKINS),shirt:cop?0x1c2f5e:pick(SHIRTS),pants:cop?0x121a30:pick(PANTS),cap:cop,hair:pick([0x2b2118,0x111111,0x6b4a2a,0xb08a4a])});
-  const p={h,x:0,z:0,y:.18,yaw:rnd(0,TAU),hp:cop?80:40,dead:false,active:true,cop:!!cop,state:'walk',bi:0,bj:0,c:0,dir:Math.random()<.5?1:-1,tx:0,tz:0,speed:rnd(1.3,2),flee:0,ph:rnd(0,6),vx:0,vz:0,rot:0,deadT:0,shootT:rnd(.5,1.5),sp:0};
+  const p={h,x:0,z:0,y:.18,yaw:rnd(0,TAU),hp:cop?80:40,dead:false,active:true,cop:!!cop,state:'walk',bi:0,bj:0,c:0,dir:Math.random()<.5?1:-1,tx:0,tz:0,speed:rnd(1.3,2),flee:0,ph:rnd(0,6),vx:0,vz:0,rot:0,deadT:0,shootT:rnd(.5,1.5),sp:0,cool:0,sayT:0,angT:0};h.g.scale.setScalar(rnd(.94,1.06));
   if(cop){p.gun=weaponMesh(1);p.gun.visible=true;p.gun.rotation.x=Math.PI/2;p.gun.position.set(0,-.62,0);h.armR.add(p.gun)}
   peds.push(p);return p}
 function cornerPos(bi,bj,c){const cx=(bi+.5-N/2)*P,cz=(bj+.5-N/2)*P,hs=B/2-3.4;const sx=(c===1||c===2)?1:-1,sz=(c===2||c===3)?1:-1;return [cx+sx*hs,cz+sz*hs,sx,sz]}
@@ -529,7 +531,34 @@ function nextCorner(p){
     else{const nb=p.bj+sz;if(nb>=0&&nb<N){p.bj=nb;p.c=cornerIdx(sx,-sz);const r=cornerPos(p.bi,p.bj,p.c);p.tx=r[0];p.tz=r[1];return}}
   }
   p.c=(p.c+p.dir+4)%4;const r=cornerPos(p.bi,p.bj,p.c);p.tx=r[0];p.tz=r[1]}
-function scare(p,x,z){if(p.dead||p.cop)return;p.state='flee';p.flee=rnd(5,9);p.fx=p.x-x;p.fz=p.z-z;const l=Math.hypot(p.fx,p.fz)||1;p.fx/=l;p.fz/=l}
+/* ============ REACCIONES DE PEATONES ============ */
+const bubLayer=document.createElement('div');bubLayer.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden';document.body.appendChild(bubLayer);
+const bubs=[],_bv=new THREE.Vector3();
+const T_BUMP=['¡Fíjate por dónde caminas!','¡Oye, cuidado!','¿Estás ciego o qué?','¡Quítate del camino!','¡Animal!','¡Fijate vos!','¡Ey, loco, cuidado!','¿Qué te pasa?','¡Imbécil!','¡Tú qué te crees!','¡Mira por dónde vas!'];
+const T_NEAR=['¡Casi me matas!','¡Maneja bien, animal!','¡Estás loco!','¡Fíjate, idiota!','¡Eso estuvo cerca!','¡Quién te dio la licencia!'];
+const T_HIT=['¡Mi pierna!','¡Ay, mi espalda!','¡Voy a llamar a la policía!','¡Me las vas a pagar!','¡Auxilio!','¡Maldito loco!'];
+const T_FEAR=['¡Ahhh!','¡Corran!','¡Está loco!','¡Ayuda!','¡Llamen a la policía!','¡No me hagas daño!'];
+let _lpx=0,_lpz=0,pSpeed=0;
+function trackPlayer(dt){pSpeed=Math.hypot(player.x-_lpx,player.z-_lpz)/Math.max(dt,.001);_lpx=player.x;_lpz=player.z}
+function say(p,t,dur){
+  if(p.dead||p.cop||p.sayT>0||bubs.length>=5||dist2(p.x,p.z,player.x,player.z)>45*45)return false;
+  const el=document.createElement('div');el.className='bub';el.textContent=t;el.style.display='none';bubLayer.appendChild(el);
+  p.sayT=dur||2.4;bubs.push({p,el,t:p.sayT});return true}
+function updBubs(dt){
+  for(let i=bubs.length-1;i>=0;i--){const b=bubs[i],p=b.p;b.t-=dt;p.sayT=Math.max(0,b.t);
+    if(b.t<=0||!p.active){b.el.remove();bubs.splice(i,1);p.sayT=0;continue}
+    _bv.set(p.x,p.y+2.35,p.z).project(camera);
+    if(_bv.z>1||Math.abs(_bv.x)>1.15||Math.abs(_bv.y)>1.15){b.el.style.display='none';continue}
+    b.el.style.display='block';
+    b.el.style.transform='translate('+((_bv.x*.5+.5)*innerWidth).toFixed(1)+'px,'+((-_bv.y*.5+.5)*innerHeight).toFixed(1)+'px) translate(-50%,-100%)';
+    b.el.style.opacity=Math.min(1,b.t*3)}}
+function react(p,kind){
+  if(p.dead||p.cop||p.cool>0)return;
+  if((kind==='bump'||kind==='near')&&p.state!=='walk')return;
+  p.cool=kind==='fear'?3:7;
+  if(kind==='bump'||kind==='near'){p.state='angry';p.angT=rnd(1.5,2.3);say(p,pick(kind==='bump'?T_BUMP:T_NEAR),2.6)}
+  else say(p,pick(kind==='hit'?T_HIT:T_FEAR),2.3)}
+function scare(p,x,z){if(p.dead||p.cop)return;p.state='flee';p.flee=rnd(5,9);p.fx=p.x-x;p.fz=p.z-z;const l=Math.hypot(p.fx,p.fz)||1;p.fx/=l;p.fz/=l;if(Math.random()<.4)react(p,'fear')}
 function damagePed(p,dmg,src,dir){
   if(p.dead||!p.active)return;p.hp-=dmg;
   burst(p.x,1.2,p.z,6,0xaa1515,3,.5,.12,9);
@@ -550,10 +579,15 @@ function pedUpdate(p,dt){
     if(p.deadT>14){if(p.cop){p.active=false;h.g.visible=false}else{const s=randomPedSpot(90,230);placePed(p,s.x,s.z)}}
     return}
   const dp=dist2(p.x,p.z,player.x,player.z);
+  if(!p.cop){if(p.cool>0)p.cool-=dt;
+    if(p.state==='walk'&&!player.veh&&!player.dead&&pSpeed>1.2&&dp<1.15*1.15&&Math.abs(p.y-player.y)<1.4)react(p,'bump')}
   if(dp>380*380&&!p.cop){return}
   let spd=0,tx=p.tx,tz=p.tz,mx=0,mz=0;
   if(p.cop){copBrain(p,dt);mx=p.mx||0;mz=p.mz||0}
-  else if(p.state==='flee'){
+  else if(p.state==='angry'){
+    p.angT-=dt;spd=0;p.yaw+=wrapA(Math.atan2(player.x-p.x,player.z-p.z)-p.yaw)*Math.min(1,8*dt);
+    if(p.angT<=0){p.state='walk';setBlockFromPos(p)}
+  }else if(p.state==='flee'){
     p.flee-=dt;spd=5.6;mx=p.fx;mz=p.fz;if(p.flee<=0){p.state='walk';setBlockFromPos(p)}
   }else{
     const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);spd=p.speed;
@@ -569,6 +603,7 @@ function pedUpdate(p,dt){
   const moving=(p.cop?p.sp:spd)>.1,sw=moving?Math.sin(p.ph)*(.55+Math.min((p.cop?p.sp:spd)/6,.6)):0;
   h.legL.rotation.x=sw;h.legR.rotation.x=-sw;
   if(p.cop&&p.armed){h.armR.rotation.x=-1.5;h.armL.rotation.x=-1.3}else{h.armL.rotation.x=-sw*.8;h.armR.rotation.x=sw*.8}
+  if(p.state==='angry'){h.armR.rotation.x=-2.7+Math.sin(gameTime*22)*.35;h.armL.rotation.x=-.2;h.legL.rotation.x=0;h.legR.rotation.x=0}
   h.g.position.set(p.x,p.y,p.z);h.g.rotation.y=p.yaw;
 }
 /* --- policia --- */
@@ -854,7 +889,7 @@ function vehHitPeds(v,dt){
       p.vx=v.vx*.7;p.vz=v.vz*.7;
       if(isP){crime(1.6);wanted.lastCrime=gameTime}
       else if(p.hp<=0&&wanted.heat>0){}
-      noise(.15,.35,250);if(isP&&p.hp<=0)player.money+=rint(10,60)}}}
+      noise(.15,.35,250);if(isP&&p.hp<=0)player.money+=rint(10,60);if(isP&&p.hp>0)react(p,'hit')}else if(isP&&sp>8&&Math.abs(f)<v.T.len/2+2&&Math.abs(l)<v.T.wid/2+1.8)react(p,'near')}}
 
 /* ============ CONDUCIR (jugador) ============ */
 function updDrive(dt){
@@ -996,7 +1031,7 @@ function worldUpdate(dt){
     if(v.isBike)v.body.rotation.z=v.roll;syncVeh(v)}
   if(player.veh)syncVeh(player.veh);
   for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const a=act[i],b=act[j];if(Math.abs(a.x-b.x)<6&&Math.abs(a.z-b.z)<6)pairVeh(a,b)}
-  for(const p of peds)pedUpdate(p,dt);
+  trackPlayer(dt);for(const p of peds)pedUpdate(p,dt);updBubs(dt);
   updRockets(dt);updParts(dt);updFx(dt);
   manageCops(dt);
   // buscado: decae si nadie te ve
@@ -1047,7 +1082,7 @@ function frame(now){
   renderer.render(scene,camera);
 }
 /* ============ POBLAR E INICIAR ============ */
-spawnTraffic(46);spawnParked(36);spawnPeds(110);
+spawnTraffic(46);spawnParked(36);spawnPeds(140);
 { // coche y moto de inicio
   const a=makeVeh('sport',5,19,0,{color:0xe74c3c,ai:'park'});
   const b=makeVeh('bike',-4.5,26,0,{color:0x2e86de,ai:'park'});b.h=0;
