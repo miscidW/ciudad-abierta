@@ -581,6 +581,9 @@ function pedUpdate(p,dt){
   const dp=dist2(p.x,p.z,player.x,player.z);
   if(!p.cop){if(p.cool>0)p.cool-=dt;
     if(p.state==='walk'&&!player.veh&&!player.dead&&pSpeed>1.2&&dp<1.15*1.15&&Math.abs(p.y-player.y)<1.4)react(p,'bump')}
+  if(!p.cop){
+    if(dp>230*230){const s=randomPedSpot(55,190);placePed(p,s.x,s.z);return} // la multitud te sigue
+    h.g.visible=dp<150*150}                                                   // lejos: no se dibuja (más rápido)
   if(dp>380*380&&!p.cop){return}
   let spd=0,tx=p.tx,tz=p.tz,mx=0,mz=0;
   if(p.cop){copBrain(p,dt);mx=p.mx||0;mz=p.mz||0}
@@ -1082,7 +1085,7 @@ function frame(now){
   renderer.render(scene,camera);
 }
 /* ============ POBLAR E INICIAR ============ */
-spawnTraffic(46);spawnParked(36);spawnPeds(140);
+spawnTraffic(46);spawnParked(36);spawnPeds(240);
 { // coche y moto de inicio
   const a=makeVeh('sport',5,19,0,{color:0xe74c3c,ai:'park'});
   const b=makeVeh('bike',-4.5,26,0,{color:0x2e86de,ai:'park'});b.h=0;
