@@ -87,6 +87,15 @@ body.touch .tb{display:flex}
 #start li{min-width:0}
 #go{margin-top:10px;font:700 26px var(--font);letter-spacing:3px;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 42px;cursor:pointer}
 #go:focus-visible,#fist:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#mp{margin:14px 0 6px;padding:12px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(0,0,0,.35)}
+#mp b{display:block;font-size:15px;letter-spacing:2px;color:var(--star);margin-bottom:8px}
+#mp .r{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+#mp input{min-width:0;flex:1;font:600 18px var(--font);padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;text-transform:none}
+#mp #mpCode{text-transform:uppercase;letter-spacing:4px;text-align:center;flex:0 0 96px}
+#mp button{font:700 16px var(--font);letter-spacing:1px;border:0;border-radius:8px;padding:9px 14px;background:#2d3a55;color:#fff;cursor:pointer}
+#mp button:disabled{opacity:.5}
+#mpStat{margin-top:8px;font-size:15px;color:var(--mute);min-height:20px}
+#mpbar{position:fixed;left:10px;top:max(10px,env(safe-area-inset-top,0px));z-index:12;display:none;font:700 15px var(--font);background:rgba(0,0,0,.5);color:#fff;padding:5px 10px;border-radius:8px;pointer-events:none}
 @media (max-width:420px){#start ul{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){#stars.flash .on{animation:none}}
 .bub{position:fixed;left:0;top:0;padding:6px 11px;border-radius:14px;background:#fff;color:#111;font:800 14px/1.15 var(--font);text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.45);white-space:nowrap;will-change:transform;pointer-events:none}
@@ -108,6 +117,7 @@ body.touch .tb{display:flex}
 <div id="hint" class="ui"></div>
 <div id="arrest" class="ui">¡TE ARRESTAN!<div class="bar"><div id="arrf"></div></div></div>
 <div id="banner"></div>
+<div id="mpbar"></div>
 
 <button id="fist" aria-label="Mantén apretado para elegir arma">
   <svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
@@ -141,6 +151,12 @@ body.touch .tb{display:flex}
       <li><b>Zoom cámara</b> · rueda del ratón / Z X / botones + −</li>
       <li><b>Freno de mano</b> · ESPACIO / FRENO</li>
     </ul>
+<div id="mp">
+  <b>MULTIJUGADOR</b>
+  <input id="mpName" maxlength="12" placeholder="Tu nombre" autocomplete="off">
+  <div class="r"><button id="mpHost">CREAR SALA</button><input id="mpCode" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button id="mpJoin">UNIRSE</button></div>
+  <div id="mpStat">Crea una sala y pásale el código a tus amigos, o escribe el código de la sala de un amigo.</div>
+</div>
     <button id="go">JUGAR</button>
   </div>
 </div>
@@ -1098,6 +1114,114 @@ $('go').addEventListener('click',()=>{
 });
 requestAnimationFrame(frame);
 window.__game={player,vehicles,peds,wanted,keys,input,fireWeapon,equip,get started(){return started},set started(v){started=v}};
+</script>
+
+<script>
+'use strict';
+/* ============ MULTIJUGADOR (WebRTC con PeerJS; el anfitrión reenvía) ============ */
+(function(){
+const MP={peer:null,conns:new Map(),host:false,id:null,name:'Jugador',code:'',remotes:new Map(),hellos:new Map(),on:false,hostConn:null,acc:0};
+const st=t=>{$('mpStat').textContent=t};
+const bar=()=>{const b=$('mpbar');if(!MP.on){b.style.display='none';return}b.style.display='block';b.textContent='👥 '+(MP.remotes.size+1)+' · Sala '+MP.code};
+function loadPeer(cb){
+  if(window.Peer)return cb();
+  const urls=['peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
+  let i=0;const next=()=>{if(i>=urls.length){st('No se pudo cargar el multijugador. Revisa tu internet.');return}
+    const sc=document.createElement('script');sc.src=urls[i++];sc.onload=()=>window.Peer?cb():next();sc.onerror=next;document.head.appendChild(sc)};next()}
+function tag(name){
+  const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
+  x.font='700 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=7;x.strokeStyle='rgba(0,0,0,.85)';x.strokeText(name,128,32);x.fillStyle='#fff';x.fillText(name,128,32);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));sp.scale.set(3.2,.8,1);sp.position.y=2.45;return sp}
+function remote(id){
+  let r=MP.remotes.get(id);if(r)return r;
+  const hs=MP.hellos.get(id)||{};
+  const h=buildHuman({skin:hs.skin||0xe0ac82,shirt:hs.shirt||0x5bc0de,pants:0x2d3a55,hair:0x2b2118});
+  const holder=new THREE.Group();holder.rotation.x=Math.PI/2;holder.position.set(0,-.62,0);h.armR.add(holder);
+  const wm=[];for(let i=0;i<WEAPONS.length;i++){const m=weaponMesh(i);wm.push(m);if(m)holder.add(m)}
+  const label=tag(hs.name||'Jugador');h.g.add(label);
+  const car=mk([boxG(2,.8,4.2,0,.7,0,hs.shirt||0x5bc0de),boxG(1.7,.6,2,0,1.3,-.2,0x222a35)]);car.visible=false;scene.add(car);
+  r={h,wm,label,car,x:0,y:.18,z:0,f:0,tx:0,ty:.18,tz:0,tf:0,v:0,ph:0,w:1,a:0,tw:0,pu:0,g:0,c:0,ve:null,seen:false,name:hs.name||'Jugador'};
+  MP.remotes.set(id,r);bar();return r}
+function drop(id){const r=MP.remotes.get(id);if(!r)return;scene.remove(r.h.g);scene.remove(r.car);MP.remotes.delete(id);MP.hellos.delete(id);bar()}
+function setName(id,hs){MP.hellos.set(id,hs);const r=MP.remotes.get(id);if(r&&r.name!==hs.name){r.h.g.remove(r.label);r.label=tag(hs.name);r.h.g.add(r.label);r.name=hs.name}}
+function send(m,except){const j=m;for(const [id,c] of MP.conns){if(id!==except&&c.open)try{c.send(j)}catch(e){}}}
+function handle(m,from){
+  try{
+    if(m.t==='hello'){const hs={name:String(m.name||'Jugador').slice(0,12),shirt:m.shirt,skin:m.skin};const id=MP.host?from.peer:m.id;setName(id,hs);if(MP.host)send({t:'hello',id,...hs},from.peer);toast(hs.name+' entró a la ciudad');return}
+    if(m.t==='bye'){const r=MP.remotes.get(m.id);if(r)toast(r.name+' salió');drop(m.id);return}
+    if(m.t==='s'){const id=MP.host?from.peer:m.id;if(!id||id===MP.id)return;const r=remote(id);
+      r.tx=m.x;r.ty=m.y;r.tz=m.z;r.tf=m.f;r.v=m.v;r.w=m.w;r.a=m.a;r.tw=m.tw;r.pu=m.pu;r.g=m.g;r.c=m.c;r.ve=m.ve||null;
+      if(!r.seen){r.seen=true;r.x=r.tx;r.y=r.ty;r.z=r.tz;r.f=r.tf}
+      if(MP.host)send({...m,id},from.peer);return}
+    if(m.t==='sh'){tracer(m.a,m.b,m.c,m.d,m.e,m.f);if(MP.host)send(m,from.peer);return}
+  }catch(e){}
+}
+function wire(c){
+  c.on('open',()=>{
+    MP.conns.set(c.peer,c);
+    if(MP.host){for(const [id,hs] of MP.hellos)c.send({t:'hello',id,...hs});c.send({t:'hello',id:MP.id,...me()})}
+    else c.send({t:'hello',id:MP.id,...me()});
+  });
+  c.on('data',m=>handle(m,c));
+  const gone=()=>{MP.conns.delete(c.peer);if(MP.host){send({t:'bye',id:c.peer});const r=MP.remotes.get(c.peer);if(r)toast(r.name+' salió');drop(c.peer)}else{toast('El anfitrión cerró la sala');for(const id of [...MP.remotes.keys()])drop(id);MP.on=false;bar()}};
+  c.on('close',gone);c.on('error',gone);
+}
+const me=()=>({name:MP.name,shirt:0xf2f2f2,skin:0xe0ac82});
+function names(){MP.name=($('mpName').value.trim()||'Jugador').slice(0,12);try{localStorage.setItem('ca:name',MP.name)}catch(e){}}
+function dis(v){$('mpHost').disabled=v;$('mpJoin').disabled=v}
+const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function hostRoom(tries){
+  const code=Array.from({length:4},()=>abc[Math.floor(Math.random()*abc.length)]).join('');
+  const peer=new Peer('cab-'+code);
+  peer.on('open',id=>{MP.peer=peer;MP.id=id;MP.host=true;MP.code=code;MP.on=true;st('Sala '+code+' lista. Pásales este código a tus amigos y toca JUGAR.');$('mpCode').value=code;bar()});
+  peer.on('connection',wire);
+  peer.on('error',e=>{if(e.type==='unavailable-id'&&tries<5){peer.destroy();hostRoom(tries+1);return}st('No se pudo crear la sala ('+e.type+').');dis(false)});
+}
+function joinRoom(code){
+  const peer=new Peer();
+  peer.on('open',id=>{MP.peer=peer;MP.id=id;MP.host=false;MP.code=code;
+    const c=peer.connect('cab-'+code,{reliable:false,serialization:'json'});MP.hostConn=c;
+    const to=setTimeout(()=>{if(!MP.on){st('No se pudo conectar. Revisa el código o tu internet.');dis(false);try{peer.destroy()}catch(e){}}},15000);
+    c.on('open',()=>{clearTimeout(to);MP.on=true;st('Conectado a la sala '+code+'. Toca JUGAR.');bar()});
+    wire(c)});
+  peer.on('error',e=>{st(e.type==='peer-unavailable'?'Esa sala no existe. Revisa el código.':'Error de conexión ('+e.type+').');dis(false)});
+}
+try{$('mpName').value=localStorage.getItem('ca:name')||''}catch(e){}
+$('mpHost').onclick=()=>{names();dis(true);st('Creando sala…');loadPeer(()=>hostRoom(0))};
+$('mpJoin').onclick=()=>{names();const c=$('mpCode').value.trim().toUpperCase();if(c.length<4){st('Escribe el código de 4 letras.');return}dis(true);st('Conectando…');loadPeer(()=>joinRoom(c))};
+['keydown','keyup'].forEach(ev=>$('mp').addEventListener(ev,e=>e.stopPropagation()));
+
+// Disparos propios → los demás ven la estela
+const _tr=tracer,_fw=fireWeapon;let firing=false;
+tracer=function(a,b,c,d,e,f){_tr(a,b,c,d,e,f);if(firing&&MP.on)send({t:'sh',a:+a.toFixed(1),b:+b.toFixed(1),c:+c.toFixed(1),d:+d.toFixed(1),e:+e.toFixed(1),f:+f.toFixed(1)})};
+fireWeapon=function(){firing=true;try{return _fw()}finally{firing=false}};
+
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.1);last=now;
+  if(!MP.on||!started)return;
+  MP.acc+=dt;
+  if(MP.acc>=.1){MP.acc=0;
+    const v=player.veh,w=WEAPONS[player.weapon];
+    const m={t:'s',x:+(v?v.x:player.x).toFixed(2),y:+(v?(v.isBike?0.2:0.18):player.y).toFixed(2),z:+(v?v.z:player.z).toFixed(2),f:+(v?v.h:player.face).toFixed(2),v:+(v?Math.abs(v.speed||0):Math.hypot(player.vx,player.vz)).toFixed(1),w:player.weapon,a:(!w.melee)?1:0,tw:w.two?1:0,pu:player.punchT>0?1:0,g:player.glide?1:0,c:player.climbing?1:0};
+    if(v)m.ve={k:v.isBike?1:0,c:v.color||0x5bc0de};
+    if(MP.host)send({...m,id:MP.id});else if(MP.hostConn&&MP.hostConn.open)try{MP.hostConn.send(m)}catch(e){}
+  }
+  const k=1-Math.exp(-12*dt);
+  for(const [,r] of MP.remotes){
+    r.x+=(r.tx-r.x)*k;r.y+=(r.ty-r.y)*k;r.z+=(r.tz-r.z)*k;
+    let d=r.tf-r.f;d=Math.atan2(Math.sin(d),Math.cos(d));r.f+=d*k;
+    r.ph+=r.v*dt*1.6;
+    const inCar=r.ve&&!r.ve.k;
+    r.h.g.visible=!inCar;r.car.visible=!!inCar;
+    if(inCar){r.car.position.set(r.x,0,r.z);r.car.rotation.y=r.f;continue}
+    poseHuman(r.h,r.x,r.y,r.z,r.f,r.v,r.ph,!!r.a,!!r.tw,r.pu?.2:0,!!r.g,!!r.c,!!(r.ve&&r.ve.k));
+    r.wm.forEach((m,i)=>{if(m)m.visible=i===r.w&&!!r.a});
+  }
+}
+requestAnimationFrame(loop);
+window.addEventListener('pagehide',()=>{try{MP.peer&&MP.peer.destroy()}catch(e){}});
+})();
 </script>
 
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
