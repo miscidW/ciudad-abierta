@@ -395,7 +395,7 @@ function makeVeh(type,x,z,h,o){
   const blob=new THREE.Mesh(new THREE.PlaneGeometry(T.wid*1.15,T.len*1.1),blobMat);blob.rotation.x=-Math.PI/2;blob.position.y=.08;g.add(blob);
   if(o.police){const a=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,.35),matRed),b=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,.35),matBlue);a.position.set(-.4,1.68,0);b.position.set(.4,1.68,0);g.add(a,b)}
   scene.add(g);
-  const v={type,T,g,body,x,z,h,vx:0,vz:0,hp:T.hp,dead:false,off:false,ai:o.ai||'park',kin:false,speed:0,dir:0,police:!!o.police,occ:!!o.occ,roll:0,th:0,st:0,hb:0,stuck:0,rev:0,revSt:1,cruise:rnd(9,15),cell:0,noTurn:0,cargo:o.police?2:0,leave:false,t:0,smoke:0,wreckT:0,isBike:type==='bike',col};
+  const v={type,T,g,body,x,z,h,vx:0,vz:0,hp:T.hp,dead:false,off:false,ai:o.ai||'park',kin:false,speed:0,dir:0,police:!!o.police,occ:!!o.occ,roll:0,th:0,st:0,hb:0,stuck:0,rev:0,revSt:1,cruise:rnd(9,15),cell:0,noTurn:0,cargo:o.police?2:0,leave:false,t:0,smoke:0,wreckT:0,isBike:type==='bike',col,id:(window.__vid=(window.__vid||0)+1)};
   vehicles.push(v);syncVeh(v);return v}
 function syncVeh(v){v.g.position.set(v.x,0,v.z);v.g.rotation.set(0,v.h,0,'YXZ');if(v.isBike)v.body.rotation.z=v.roll}
 function dirH(d){return d*Math.PI/2}
@@ -1035,9 +1035,10 @@ function worldUpdate(dt){
   for(const v of vehicles){
     if(v.dead){v.wreckT+=dt;if(v.wreckT>25)v.g.visible=false;syncVeh(v);continue}
     if(v.off)continue;
-    const d2=dist2(v.x,v.z,player.x,player.z);if(d2>340*340&&v!==player.veh)continue;
+    const d2=dist2(v.x,v.z,player.x,player.z);if(d2>340*340&&v!==player.veh&&!(window.mpNear&&window.mpNear(v)))continue;
     act.push(v);
     if(v===player.veh)continue;
+    if((v.mp||v.mpDrv)&&window.mpProxy){window.mpProxy(v,dt);continue}
     if(v.kin)trafficUpd(v,dt);
     else{
       if(v.police&&v.ai==='cop')copCarAI(v,dt);
@@ -1120,7 +1121,7 @@ window.__game={player,vehicles,peds,wanted,keys,input,fireWeapon,equip,get start
 'use strict';
 /* ============ MULTIJUGADOR (WebRTC con PeerJS; el anfitrión reenvía) ============ */
 (function(){
-const MP={peer:null,conns:new Map(),host:false,id:null,name:'Jugador',code:'',remotes:new Map(),hellos:new Map(),on:false,hostConn:null,acc:0};
+const MP={peer:null,conns:new Map(),host:false,id:null,name:'Jugador',code:'',remotes:new Map(),hellos:new Map(),proxies:new Map(),on:false,hostConn:null,acc:0};
 const st=t=>{$('mpStat').textContent=t};
 const bar=()=>{const b=$('mpbar');if(!MP.on){b.style.display='none';return}b.style.display='block';b.textContent='👥 '+(MP.remotes.size+1)+' · Sala '+MP.code};
 function loadPeer(cb){
@@ -1143,7 +1144,7 @@ function remote(id){
   MP.remotes.set(id,r);bar();return r}
 function drop(id){const r=MP.remotes.get(id);if(!r)return;scene.remove(r.h.g);if(r.car)scene.remove(r.car);MP.remotes.delete(id);MP.hellos.delete(id);bar()}
 function setName(id,hs){MP.hellos.set(id,hs);const r=MP.remotes.get(id);if(r&&r.name!==hs.name){r.h.g.remove(r.label);r.label=tag(hs.name);r.h.g.add(r.label);r.name=hs.name}}
-function send(m,except){const j=m;for(const [id,c] of MP.conns){if(id!==except&&c.open)try{c.send(j)}catch(e){}}}
+function send(m,except,up){for(const [id,c] of MP.conns){if(id!==except&&c.open)try{c.send(m)}catch(e){}}}
 function handle(m,from){
   try{
     if(m.t==='hello'){const hs={name:String(m.name||'Jugador').slice(0,12),shirt:m.shirt,skin:m.skin};const id=MP.host?from.peer:m.id;setName(id,hs);if(MP.host)send({t:'hello',id,...hs},from.peer);toast(hs.name+' entró a la ciudad');return}
@@ -1151,7 +1152,10 @@ function handle(m,from){
     if(m.t==='s'){const id=MP.host?from.peer:m.id;if(!id||id===MP.id)return;const r=remote(id);
       r.tx=m.x;r.ty=m.y;r.tz=m.z;r.tf=m.f;r.v=m.v;r.w=m.w;r.a=m.a;r.tw=m.tw;r.pu=m.pu;r.g=m.g;r.c=m.c;r.ve=m.ve||null;
       if(!r.seen){r.seen=true;r.x=r.tx;r.y=r.ty;r.z=r.tz;r.f=r.tf}
-      if(MP.host)send({...m,id},from.peer);return}
+      if(MP.host){if(m.ve&&m.ve.id!==undefined){const v=findV(m.ve.id);if(v&&v.mpDrv===from.peer)v.mpT={x:m.x,z:m.z,h:m.f,sp:m.v,roll:m.ve.r||0}}send({...m,id},from.peer)}return}
+    if(m.t==='v'){if(!MP.host)applyVehList(m.a);return}
+    if(m.t==='take'&&MP.host){const v=findV(m.id);if(v&&v!==player.veh&&!v.mpDrv){v.mpDrv=from.peer;v.occ=false;v.ai='remote';v.kin=false;v.mpT={x:v.x,z:v.z,h:v.h,sp:0,roll:0}}return}
+    if(m.t==='drop'&&MP.host){const v=findV(m.id);if(v&&v.mpDrv===from.peer)releaseVeh(v,m.x,m.z,m.h,m.sp);return}
     if(m.t==='sh'){tracer(m.a,m.b,m.c,m.d,m.e,m.f);if(MP.host)send(m,from.peer);return}
   }catch(e){}
 }
@@ -1162,7 +1166,7 @@ function wire(c){
     else c.send({t:'hello',id:MP.id,...me()});
   });
   c.on('data',m=>handle(m,c));
-  const gone=()=>{MP.conns.delete(c.peer);if(MP.host){send({t:'bye',id:c.peer});const r=MP.remotes.get(c.peer);if(r)toast(r.name+' salió');drop(c.peer)}else{toast('El anfitrión cerró la sala');for(const id of [...MP.remotes.keys()])drop(id);MP.on=false;bar()}};
+  const gone=()=>{MP.conns.delete(c.peer);if(MP.host){for(const v of vehicles)if(v.mpDrv===c.peer)releaseVeh(v);send({t:'bye',id:c.peer});const r=MP.remotes.get(c.peer);if(r)toast(r.name+' salió');drop(c.peer)}else{toast('El anfitrión cerró la sala');clientLeave();for(const id of [...MP.remotes.keys()])drop(id);MP.on=false;bar()}};
   c.on('close',gone);c.on('error',gone);
 }
 const me=()=>({name:MP.name,shirt:0xf2f2f2,skin:0xe0ac82});
@@ -1181,7 +1185,7 @@ function joinRoom(code){
   peer.on('open',id=>{MP.peer=peer;MP.id=id;MP.host=false;MP.code=code;
     const c=peer.connect('cab-'+code,{reliable:false,serialization:'json'});MP.hostConn=c;
     const to=setTimeout(()=>{if(!MP.on){st('No se pudo conectar. Revisa el código o tu internet.');dis(false);try{peer.destroy()}catch(e){}}},15000);
-    c.on('open',()=>{clearTimeout(to);MP.on=true;st('Conectado a la sala '+code+'. Toca JUGAR.');bar()});
+    c.on('open',()=>{clearTimeout(to);MP.on=true;clientEnter();st('Conectado a la sala '+code+'. Toca JUGAR.');bar()});
     wire(c)});
   peer.on('error',e=>{st(e.type==='peer-unavailable'?'Esa sala no existe. Revisa el código.':'Error de conexión ('+e.type+').');dis(false)});
 }
@@ -1195,15 +1199,72 @@ const _tr=tracer,_fw=fireWeapon;let firing=false;
 tracer=function(a,b,c,d,e,f){_tr(a,b,c,d,e,f);if(firing&&MP.on)send({t:'sh',a:+a.toFixed(1),b:+b.toFixed(1),c:+c.toFixed(1),d:+d.toFixed(1),e:+e.toFixed(1),f:+f.toFixed(1)})};
 fireWeapon=function(){firing=true;try{return _fw()}finally{firing=false}};
 
+// ---- Vehículos compartidos: el anfitrión los simula, los demás ven copias ----
+const TYPES=['car','sport','van','bike'];
+const vById=new Map();let vAcc=0,lastVeh=null;
+function findV(id){let v=vById.get(id);if(v&&vehicles.includes(v))return v;v=vehicles.find(q=>q.id===id&&!q.police);if(v)vById.set(id,v);return v}
+window.mpNear=v=>{if(!MP.on||!MP.host)return false;for(const [,r] of MP.remotes)if((r.tx-v.x)**2+(r.tz-v.z)**2<340*340)return true;return false};
+window.mpProxy=(v,dt)=>{
+  const T=v.mpT;if(!T)return;
+  if(Math.abs(T.sp)>.3){T.x+=Math.sin(T.h)*T.sp*dt;T.z+=Math.cos(T.h)*T.sp*dt}
+  const k=1-Math.exp(-10*dt);v.x+=(T.x-v.x)*k;v.z+=(T.z-v.z)*k;
+  let d=T.h-v.h;d=Math.atan2(Math.sin(d),Math.cos(d));v.h+=d*k;
+  v.speed=T.sp;v.vx=Math.sin(v.h)*T.sp;v.vz=Math.cos(v.h)*T.sp;v.roll=T.roll||0;
+  if(v.isBike)v.body.rotation.z=v.roll;
+  syncVeh(v);if(!v.police)vehHitPeds(v,dt);
+};
+function releaseVeh(v,x,z,h,sp){v.mpDrv=null;v.ai='free';v.kin=false;v.hb=1;if(x!==undefined){v.x=x;v.z=z;v.h=h;v.speed=sp||0;v.vx=Math.sin(h)*(sp||0);v.vz=Math.cos(h)*(sp||0)}}
+function hostVehTick(){
+  const pts=[[player.x,player.z]];for(const [,r] of MP.remotes)pts.push([r.tx,r.tz]);
+  const now=performance.now(),out=[];
+  for(const v of vehicles){
+    if(v.police||v.off)continue;
+    let near=false;for(const p of pts)if((p[0]-v.x)**2+(p[1]-v.z)**2<320*320){near=true;break}
+    if(!near)continue;
+    const moving=Math.abs(v.speed||0)>.2||Math.abs(v.vx||0)+Math.abs(v.vz||0)>.2||v===player.veh||v.mpDrv;
+    const ch=Math.abs(v.x-(v._lx??1e9))+Math.abs(v.z-(v._lz??1e9))>.05;
+    if(!moving&&!ch&&now-(v._ls||0)<2500)continue;
+    v._ls=now;v._lx=v.x;v._lz=v.z;
+    out.push([v.id,Math.max(0,TYPES.indexOf(v.type)),v.col===undefined?0:v.col,+v.x.toFixed(1),+v.z.toFixed(1),+v.h.toFixed(2),+(v.speed||0).toFixed(1),+(v.roll||0).toFixed(2),(v.dead?1:0)|(v.occ?2:0)]);
+  }
+  if(out.length)send({t:'v',a:out});
+}
+function applyVehList(a){
+  for(const e of a){
+    const [id,ti,col,x,z,h,sp,roll,fl]=e;
+    let v=MP.proxies.get(id);
+    if(!v||!vehicles.includes(v)){
+      v=makeVeh(TYPES[ti]||'car',x,z,h,{color:col,ai:'proxy',occ:!!(fl&2)});v.mp=true;v.mpId=id;v.kin=false;v.hb=1;MP.proxies.set(id,v);v.mpT={x,z,h,sp,roll};
+    }
+    if(v===player.veh)continue;
+    if(!v.mpT)v.mpT={x,z,h,sp,roll};else{v.mpT.x=x;v.mpT.z=z;v.mpT.h=h;v.mpT.sp=sp;v.mpT.roll=roll}
+    if(v.mpT&&(v.x===0&&v.z===0)){v.x=x;v.z=z;v.h=h}
+    if(!(fl&2)&&v.occ)v.occ=false;
+    if((fl&1)&&!v.dead)damageVeh(v,9999);
+  }
+}
+function clientEnter(){ // soy invitado: quito mis autos y uso los del anfitrión
+  if(player.veh)exitVeh(true);
+  for(let i=vehicles.length-1;i>=0;i--){const v=vehicles[i];if(v.police)continue;scene.remove(v.g);vehicles.splice(i,1)}
+}
+function clientLeave(){for(const v of vehicles)if(v.mp){v.mp=false;v.ai='park';v.kin=false;v.hb=1;v.vx=v.vz=0}MP.proxies.clear()}
+function vehWatch(){ // aviso si me subo o me bajo de un auto
+  const cur=player.veh||null;
+  if(cur===lastVeh)return;
+  if(lastVeh&&!MP.host&&lastVeh.mpId!==undefined){send({t:'drop',id:lastVeh.mpId,x:lastVeh.x,z:lastVeh.z,h:lastVeh.h,sp:lastVeh.speed||0},null,true);lastVeh.mpT={x:lastVeh.x,z:lastVeh.z,h:lastVeh.h,sp:0,roll:0}}
+  if(cur&&!MP.host&&cur.mpId!==undefined)send({t:'take',id:cur.mpId},null,true);
+  lastVeh=cur;
+}
+
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.1);last=now;
   if(!MP.on||!started)return;
-  MP.acc+=dt;
+  MP.acc+=dt;vehWatch();vAcc+=dt;if(MP.host&&vAcc>=.12){vAcc=0;hostVehTick()}
   if(MP.acc>=.1){MP.acc=0;
     const v=player.veh,w=WEAPONS[player.weapon];
-    const m={t:'s',x:+(v?v.x:player.x).toFixed(2),y:+(v?(v.isBike?0.2:0.18):player.y).toFixed(2),z:+(v?v.z:player.z).toFixed(2),f:+(v?v.h:player.face).toFixed(2),v:+(v?Math.abs(v.speed||0):Math.hypot(player.vx,player.vz)).toFixed(1),w:player.weapon,a:(!w.melee)?1:0,tw:w.two?1:0,pu:player.punchT>0?1:0,g:player.glide?1:0,c:player.climbing?1:0};
-    if(v){m.ve={k:v.type,c:v.col===undefined?0x5bc0de:v.col};if(v.isBike)m.ve.r=+(v.roll||0).toFixed(2)}
+    const m={t:'s',x:+(v?v.x:player.x).toFixed(2),y:+(v?(v.isBike?0.2:0.18):player.y).toFixed(2),z:+(v?v.z:player.z).toFixed(2),f:+(v?v.h:player.face).toFixed(2),v:+(v?(v.speed||0):Math.hypot(player.vx,player.vz)).toFixed(1),w:player.weapon,a:(!w.melee)?1:0,tw:w.two?1:0,pu:player.punchT>0?1:0,g:player.glide?1:0,c:player.climbing?1:0};
+    if(v){m.ve={k:v.type,c:v.col===undefined?0x5bc0de:v.col};if(v.mpId!==undefined)m.ve.id=v.mpId;else if(MP.host)m.ve.id=v.id;if(v.isBike)m.ve.r=+(v.roll||0).toFixed(2)}
     if(MP.host)send({...m,id:MP.id});else if(MP.hostConn&&MP.hostConn.open)try{MP.hostConn.send(m)}catch(e){}
   }
   const k=1-Math.exp(-12*dt);
@@ -1212,9 +1273,10 @@ function loop(now){
     let d=r.tf-r.f;d=Math.atan2(Math.sin(d),Math.cos(d));r.f+=d*k;
     r.ph+=r.v*dt*1.6;
     const ve=r.ve,isB=!!(ve&&ve.k==='bike');
-    const key=ve?ve.k+':'+ve.c:'';
-    if(key!==r.vk){if(r.car){scene.remove(r.car);r.car=null}if(ve){try{r.car=new THREE.Group();r.car.add(vehMesh(ve.k,ve.c));scene.add(r.car)}catch(e){r.car=null}}r.vk=key}
+    const useMesh=!!(ve&&ve.id===undefined),key=useMesh?ve.k+':'+ve.c:'';
+    if(key!==r.vk){if(r.car){scene.remove(r.car);r.car=null}if(useMesh){try{r.car=new THREE.Group();r.car.add(vehMesh(ve.k,ve.c));scene.add(r.car)}catch(e){r.car=null}}r.vk=key}
     if(r.car){r.car.position.set(r.x,0,r.z);r.car.rotation.set(0,r.f,0,'YXZ');if(isB)r.car.rotation.z=(ve.r||0)}
+    if(ve&&ve.id!==undefined&&isB){/* la moto real la mueve el sistema de vehículos */}
     r.h.g.visible=!ve||isB;
     if(ve&&!isB){continue}
     if(isB){poseHuman(r.h,r.x,0,r.z,r.f,0,0,false,false,0,false,false,true);r.h.g.position.y=.62;r.h.g.rotation.z=(ve.r||0)*.6;r.h.g.position.x=r.x-Math.sin(r.f)*.35;r.h.g.position.z=r.z-Math.cos(r.f)*.35;r.wm.forEach(m=>{if(m)m.visible=false});continue}
