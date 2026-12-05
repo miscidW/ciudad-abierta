@@ -90,12 +90,17 @@ body.touch .tb{display:flex}
 #ctlm .ch small{display:block;font-weight:400;color:var(--mute);margin-top:4px;font-size:12px}
 #ctlm #ctlx{margin-top:14px;background:none;border:0;color:var(--mute);font:600 15px var(--font);cursor:pointer;display:none}
 .ab{position:fixed;width:64px;height:64px;border-radius:14px;background:var(--glass);border:2px solid var(--line);color:#fff;font-size:28px;display:none;align-items:center;justify-content:center;touch-action:none;z-index:15;padding:0;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(4px)}
-body.arrows-on .ab{display:flex}
+body.arrows-on #aL,body.arrows-on #aR,body.in-veh #aU,body.in-veh #aD{display:flex}
 .ab.down{background:var(--accent);border-color:#fff}
-#aU{left:calc(max(14px,env(safe-area-inset-left,0px)) + 72px);bottom:calc(env(safe-area-inset-bottom,0px) + 120px)}
-#aD{left:calc(max(14px,env(safe-area-inset-left,0px)) + 72px);bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
-#aL{left:max(14px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
-#aR{left:calc(max(14px,env(safe-area-inset-left,0px)) + 144px);bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
+#aL,#aR{width:62px;height:62px;border-radius:12px;font-size:26px;bottom:calc(env(safe-area-inset-bottom,0px) + 58px)}
+#aL{left:max(34px,calc(env(safe-area-inset-left,0px) + 20px))}
+#aR{left:max(150px,calc(env(safe-area-inset-left,0px) + 136px))}
+#aU,#aD{border-radius:50%;font-size:30px}
+#aU{width:78px;height:78px;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
+#aD{width:58px;height:58px;right:max(104px,calc(env(safe-area-inset-right,0px) + 96px));bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}
+body.in-veh #bFire,body.in-veh #bJump,body.in-veh #bRun{display:none!important}
+body.in-veh #bUse{right:max(10px,env(safe-area-inset-right,0px));bottom:auto;top:calc(50% - 30px);width:60px;height:60px;border-radius:50%}
+#bUse svg{width:30px;height:30px}
 #start{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
   background:linear-gradient(160deg,#10151d 0%,#1c2430 55%,#3a2430 100%);overflow:auto;touch-action:pan-y}
 #start .card{max-width:560px;width:100%}
@@ -1121,7 +1126,7 @@ function updDrive(dt){
   if(keys.KeyW||keys.ArrowUp)th+=1;if(keys.KeyS||keys.ArrowDown)th-=1;
   if(keys.KeyD||keys.ArrowRight)st+=1;if(keys.KeyA||keys.ArrowLeft)st-=1;
   if(joy.id!==null){th+=-joy.y*(Math.abs(joy.y)>.15?1:0);st+=joy.x*(Math.abs(joy.x)>.1?1:0)}
-  if(ctlMode==='arrows'){th+=arr.u-arr.d;st+=arr.r-arr.l}
+  th+=arr.u-arr.d;if(ctlMode==='arrows')st+=arr.r-arr.l
   v.th=clamp(th,-1,1);v.st=clamp(st,-1,1);v.hb=(keys.Space||input.jump)?1:0;
   physVeh(v,dt);vehHitPeds(v,dt);
   if(inWater(v.x,v.z)&&!v.mp){exitVeh(true);sinkVeh(v);return}
@@ -1239,8 +1244,8 @@ function updHUD(dt){
   else h=(isTouch?'ENTRAR':'E')+' · bajar';
   hintEl.textContent=h;hintEl.classList.toggle('show',!!h&&!wheelOpen);
   const w=WEAPONS[player.weapon];crossEl.classList.toggle('on',!w.melee&&(!player.veh||player.veh.isBike));
-  document.body.classList.toggle('arrows-on',!!player.veh&&ctlMode==='arrows'&&isTouch);
-  $('bUse').textContent=player.veh?'BAJAR':'ENTRAR';$('bJump').textContent=player.veh?'FRENO':'SALTAR';
+  document.body.classList.toggle('in-veh',!!player.veh&&isTouch);document.body.classList.toggle('arrows-on',!!player.veh&&ctlMode==='arrows'&&isTouch);
+  {const u=$('bUse'),k=player.veh?'x':'e';if(u._k!==k){u._k=k;if(k==='x')u.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h9M9 8l4 4-4 4"/><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4"/></svg>';else u.textContent='ENTRAR'}}$('bJump').textContent=player.veh?'FRENO':'SALTAR';
 }
 function worldUpdate(dt){
   gameTime+=dt;updExtra(dt);
