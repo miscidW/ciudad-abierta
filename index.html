@@ -77,6 +77,25 @@ body.touch .tb{display:flex}
 .zb:active{background:var(--accent)}
 #jb{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid var(--line);background:rgba(255,255,255,.06);display:none;pointer-events:none;z-index:14}
 #jk{position:fixed;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.35);display:none;pointer-events:none;z-index:14}
+#gear{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--glass);color:#fff;font-size:26px;line-height:1;padding:0;cursor:pointer;z-index:2}
+#ctlm{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);padding:16px}
+#ctlm.show{display:flex}
+#ctlm .box{max-width:520px;width:100%;text-align:center;color:#fff;font-family:var(--font)}
+#ctlm h2{margin:0 0 4px;font-size:26px;letter-spacing:2px}
+#ctlm p{margin:0 0 14px;color:var(--mute);font-size:15px}
+#ctlm .row{display:flex;gap:12px}
+#ctlm .ch{flex:1;border:2px solid var(--line);background:var(--glass);color:#fff;border-radius:14px;padding:14px 8px;font:700 16px var(--font);cursor:pointer}
+#ctlm .ch.cur{border-color:var(--accent);background:rgba(255,80,60,.18)}
+#ctlm .ch svg{display:block;margin:0 auto 8px;width:70px;height:70px}
+#ctlm .ch small{display:block;font-weight:400;color:var(--mute);margin-top:4px;font-size:12px}
+#ctlm #ctlx{margin-top:14px;background:none;border:0;color:var(--mute);font:600 15px var(--font);cursor:pointer;display:none}
+.ab{position:fixed;width:64px;height:64px;border-radius:14px;background:var(--glass);border:2px solid var(--line);color:#fff;font-size:28px;display:none;align-items:center;justify-content:center;touch-action:none;z-index:15;padding:0;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(4px)}
+body.arrows-on .ab{display:flex}
+.ab.down{background:var(--accent);border-color:#fff}
+#aU{left:calc(max(14px,env(safe-area-inset-left,0px)) + 72px);bottom:calc(env(safe-area-inset-bottom,0px) + 120px)}
+#aD{left:calc(max(14px,env(safe-area-inset-left,0px)) + 72px);bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
+#aL{left:max(14px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
+#aR{left:calc(max(14px,env(safe-area-inset-left,0px)) + 144px);bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
 #start{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
   background:linear-gradient(160deg,#10151d 0%,#1c2430 55%,#3a2430 100%);overflow:auto;touch-action:pan-y}
 #start .card{max-width:560px;width:100%}
@@ -132,6 +151,12 @@ body.touch .tb{display:flex}
 <div id="wheel"><div id="wlabel"></div></div>
 
 <button class="zb" id="zIn" aria-label="Acercar cámara">+</button><button class="zb" id="zOut" aria-label="Alejar cámara">−</button>
+<button class="ab" id="aU">▲</button><button class="ab" id="aL">◀</button><button class="ab" id="aR">▶</button><button class="ab" id="aD">▼</button>
+<div id="ctlm"><div class="box"><h2>CONTROLES DEL AUTO</h2><p>Elige cómo quieres manejar. Esto se pregunta una sola vez; para cambiarlo, sal al menú y toca la ruedita ⚙.</p>
+<div class="row">
+<button class="ch" id="chJoy"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/><circle cx="32" cy="32" r="12" fill="#fff"/></svg>JOYSTICK<small>El normal de ahora</small></button>
+<button class="ch" id="chArr"><svg viewBox="0 0 64 64" fill="#fff"><path d="M32 4l12 14H20zM32 60L20 46h24zM4 32l14-12v24zM60 32L46 44V20z"/></svg>FLECHAS<small>▲ ▼ ◀ ▶ en pantalla</small></button>
+</div><button id="ctlx">Cerrar</button></div></div>
 <div id="jb"></div><div id="jk"></div>
 <button class="tb" id="bFire">FUEGO</button>
 <button class="tb" id="bJump">SALTAR</button>
@@ -139,6 +164,7 @@ body.touch .tb{display:flex}
 <button class="tb" id="bRun">CORRER</button>
 
 <div id="start">
+  <button id="gear" aria-label="Controles">⚙</button>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -926,7 +952,8 @@ function enterVeh(v){
   if(v.police){crime(2)}
   freeVeh(v);v.ai='player';player.veh=v;v.th=v.st=0;player.climbing=false;
   human.g.visible=v.isBike;
-  if(!v.isBike)human.g.visible=false}
+  if(!v.isBike)human.g.visible=false;
+  if(isTouch&&!ctlMode)showCtl(false)}
 function pedFromCivil(){for(const p of peds)if(!p.cop&&!p.dead&&p.active&&dist2(p.x,p.z,player.x,player.z)>25*25&&Math.random()<.2)return p;for(const p of peds)if(!p.cop&&p.dead&&p.deadT>3)return p;return null}
 function exitVeh(force){
   const v=player.veh;if(!v)return;
@@ -941,6 +968,17 @@ function exitVeh(force){
 const keys={};const input={zoom:0,fire:false,firePrev:false,jump:false,use:false,look:0,tmx:0,tmy:0,run:false};
 let yaw=0,pitch=.28,lastLook=0,started=false,wheelOpen=false;
 const joy={id:null,x0:0,y0:0,x:0,y:0},lookT={id:null,x:0,y:0};
+let ctlMode=null;try{ctlMode=localStorage.getItem('ca:ctl')}catch(e){}
+const arr={u:0,d:0,l:0,r:0};
+['U','D','L','R'].forEach(k=>{const b=$('a'+k),f=k.toLowerCase();
+  const on=e=>{e.preventDefault();arr[f]=1;b.classList.add('down')},off=e=>{arr[f]=0;b.classList.remove('down')};
+  b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off))});
+function setCtl(m){ctlMode=m;try{localStorage.setItem('ca:ctl',m)}catch(e){}refreshCtl();$('ctlm').classList.remove('show')}
+function refreshCtl(){$('chJoy').classList.toggle('cur',ctlMode==='joy');$('chArr').classList.toggle('cur',ctlMode==='arrows')}
+function showCtl(manual){refreshCtl();$('ctlx').style.display=manual?'inline-block':'none';$('ctlm').classList.add('show');for(const k in arr)arr[k]=0}
+$('chJoy').onclick=()=>setCtl('joy');$('chArr').onclick=()=>setCtl('arrows');
+$('ctlx').onclick=()=>$('ctlm').classList.remove('show');
+$('gear').onclick=()=>showCtl(true);
 addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();
   if(e.repeat)return;keys[e.code]=true;
@@ -958,7 +996,7 @@ canvas.addEventListener('pointerdown',e=>{
     if(document.pointerLockElement!==canvas){try{canvas.requestPointerLock&&canvas.requestPointerLock()}catch(err){}dragLook=true;return}
     if(e.button===0)input.fire=true;return}
   const left=e.clientX<window.innerWidth*.45;
-  if(left&&joy.id===null){joy.id=e.pointerId;joy.x0=e.clientX;joy.y0=e.clientY;joy.x=joy.y=0;const b=$('jb'),k=$('jk');b.style.display=k.style.display='block';b.style.left=e.clientX+'px';b.style.top=e.clientY+'px';k.style.left=e.clientX+'px';k.style.top=e.clientY+'px'}
+  if(left&&joy.id===null&&!(player.veh&&ctlMode==='arrows')){joy.id=e.pointerId;joy.x0=e.clientX;joy.y0=e.clientY;joy.x=joy.y=0;const b=$('jb'),k=$('jk');b.style.display=k.style.display='block';b.style.left=e.clientX+'px';b.style.top=e.clientY+'px';k.style.left=e.clientX+'px';k.style.top=e.clientY+'px'}
   else if(!left&&lookT.id===null){lookT.id=e.pointerId;lookT.x=e.clientX;lookT.y=e.clientY}
   canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{
@@ -1083,6 +1121,7 @@ function updDrive(dt){
   if(keys.KeyW||keys.ArrowUp)th+=1;if(keys.KeyS||keys.ArrowDown)th-=1;
   if(keys.KeyD||keys.ArrowRight)st+=1;if(keys.KeyA||keys.ArrowLeft)st-=1;
   if(joy.id!==null){th+=-joy.y*(Math.abs(joy.y)>.15?1:0);st+=joy.x*(Math.abs(joy.x)>.1?1:0)}
+  if(ctlMode==='arrows'){th+=arr.u-arr.d;st+=arr.r-arr.l}
   v.th=clamp(th,-1,1);v.st=clamp(st,-1,1);v.hb=(keys.Space||input.jump)?1:0;
   physVeh(v,dt);vehHitPeds(v,dt);
   if(inWater(v.x,v.z)&&!v.mp){exitVeh(true);sinkVeh(v);return}
@@ -1200,6 +1239,7 @@ function updHUD(dt){
   else h=(isTouch?'ENTRAR':'E')+' · bajar';
   hintEl.textContent=h;hintEl.classList.toggle('show',!!h&&!wheelOpen);
   const w=WEAPONS[player.weapon];crossEl.classList.toggle('on',!w.melee&&(!player.veh||player.veh.isBike));
+  document.body.classList.toggle('arrows-on',!!player.veh&&ctlMode==='arrows'&&isTouch);
   $('bUse').textContent=player.veh?'BAJAR':'ENTRAR';$('bJump').textContent=player.veh?'FRENO':'SALTAR';
 }
 function worldUpdate(dt){
