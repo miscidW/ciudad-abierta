@@ -43,6 +43,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 #arrest{left:50%;top:38%;width:200px;margin-left:-100px;text-align:center;font-size:20px;font-weight:700;color:var(--cop);display:none;text-shadow:0 2px 8px #000}
 #arrest .bar{margin-top:6px;height:8px}
 #arrf{height:100%;width:0;background:var(--cop)}
+#fade{inset:0;background:#000;opacity:0;z-index:30;pointer-events:none}
 #vig{inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(220,30,30,.65));opacity:0;transition:opacity .2s}
 #banner{inset:0;display:none;align-items:center;justify-content:center;font-size:clamp(44px,12vw,96px);font-weight:700;letter-spacing:4px;
   background:rgba(0,0,0,.45);text-shadow:0 4px 18px #000;pointer-events:none;z-index:30}
@@ -105,6 +106,7 @@ body.touch .tb{display:flex}
 <canvas id="c"></canvas>
 
 <div id="vig" class="ui"></div>
+<div id="fade" class="ui"></div>
 <div id="stats" class="ui">
   <div class="bar"><div id="hpf"></div></div>
   <div id="money">$0</div>
@@ -216,7 +218,7 @@ function nearCols(x,z,r){
     for(let i=0;i<a.length;i++){const c=a[i];if(c.q!==qStamp){c.q=qStamp;qOut.push(c)}}}
   return qOut}
 function groundAt(x,z,top){ // highest surface at x,z not above `top`
-  let g=0;const cs=nearCols(x,z,0);
+  let g=inWater(x,z)?WATER_BED:0;const cs=nearCols(x,z,0);
   for(let i=0;i<cs.length;i++){const c=cs[i];if(x>=c.x0&&x<=c.x1&&z>=c.z0&&z<=c.z1&&c.h<=top&&c.h>g)g=c.h}
   return g}
 function solidAt(x,y,z){ // inside a building?
@@ -239,6 +241,14 @@ function pushCircle(o,r,yFeet){
 /* ============ CITY ============ */
 const N=12,B=64,R=18,P=82,HALF=N*P/2+R/2;
 const LIM=HALF+90;
+const CITY_E=HALF+24,LAKE=110,BR1=CITY_E+LAKE,BZB=BR1+R/2,BHW=2*P+R/2+6,BE=BZB+4*P+R/2+6;
+const LIMX=CITY_E+LAKE-10,LIMZ=BE+30,CLIM=CITY_E-4,WATER_BED=-1.5,WATER_Y=-.28,ESC_H=7,ESC_L=12;
+function inWater(x,z){
+  if(Math.abs(x)<=CITY_E&&Math.abs(z)<=CITY_E)return false;
+  if(z>=BR1&&z<=BE&&Math.abs(x)<=BHW)return false;
+  if(Math.abs(x)<=7.2&&z>CITY_E&&z<BR1)return false;
+  return true}
+function clampW(o){o.x=clamp(o.x,-LIMX,LIMX);o.z=clamp(o.z,-LIMX,LIMZ)}
 const parkBlocks=new Set();
 const WALLS=[0xb9c2cc,0x8fa0b3,0xc8b9a6,0x9aa7a0,0xd6cfc4,0x6f7f93,0xa9b7c9,0xc2a59a,0x7d8c86,0xe0dbd2,0x5f6d7d];
 function winTex(){
@@ -310,13 +320,169 @@ function buildCity(){
   dl.forEach((d,i)=>{o3.position.set(d[0],.065,d[1]);if(d[2]){o3.position.set(d[0],.075,d[1]);o3.rotation.y=Math.PI/2}else o3.rotation.y=0;o3.updateMatrix();dash.setMatrixAt(i,o3.matrix)});
   scene.add(dash);
   // ground
-  const gm=new THREE.Mesh(new THREE.PlaneGeometry(7000,7000),new THREE.MeshLambertMaterial({color:0x76a35d}));
-  gm.rotation.x=-Math.PI/2;gm.position.y=-.06;scene.add(gm);
   // clouds
   const cm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,fog:false});
   for(let i=0;i<22;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(rnd(60,140),rnd(10,18),rnd(40,80)),cm);c.position.set(rnd(-900,900),rnd(380,520),rnd(-900,900));scene.add(c)}
 }
 buildCity();
+/* ============ LAGO · PUENTE · BELDIAS · ESCALERAS ============ */
+const fadeEl=$('fade'),beldiasBlocks=[],escs=[],screenTex=[],stepTex=(()=>{
+  const c=document.createElement('canvas');c.width=32;c.height=64;const g=c.getContext('2d');
+  g.fillStyle='#9aa0a8';g.fillRect(0,0,32,64);
+  for(let i=0;i<4;i++){g.fillStyle='#6b7077';g.fillRect(0,i*16,32,3);g.fillStyle='#c8ccd2';g.fillRect(0,i*16+3,32,2)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
+const esc={on:false,t:0,e:null,up:true,cd:0,ph:0};
+const spk=a=>a[Math.floor(srnd()*a.length)];
+function buildExtra(){
+  const L=[],SHORE=0x76a35d,LX=CITY_E+LAKE,LZ=BE+60,FAR=3500;
+  // orillas verdes alrededor del lago (reemplaza el plano de pasto infinito)
+  L.push(boxG(FAR,1.44,2*FAR,-LX-FAR/2,-.78,0,SHORE),boxG(FAR,1.44,2*FAR,LX+FAR/2,-.78,0,SHORE));
+  L.push(boxG(2*LX,1.44,FAR,0,-.78,-LX-FAR/2,SHORE),boxG(2*LX,1.44,FAR,0,-.78,LZ+FAR/2,SHORE));
+  // isla de la ciudad y de Beldias
+  L.push(boxG(2*CITY_E,1.44,2*CITY_E,0,-.78,0,SHORE));
+  L.push(boxG(2*BHW,1.5,BE-BR1,0,-.75,(BR1+BE)/2,0x6b7078));
+  L.push(boxG(R,.04,CITY_E-HALF,0,.02,(HALF+CITY_E)/2,0x363a40));
+  scene.add(mk(L));
+  // agua y fondo
+  const bed=new THREE.Mesh(new THREE.PlaneGeometry(2*LX,LZ+LX),new THREE.MeshLambertMaterial({color:0x2d5d63}));
+  bed.rotation.x=-Math.PI/2;bed.position.set(0,WATER_BED,(LZ-LX)/2);scene.add(bed);
+  const wm=new THREE.MeshLambertMaterial({color:0x2f86c0,transparent:true,opacity:.72});
+  const water=new THREE.Mesh(new THREE.PlaneGeometry(2*LX,LZ+LX),wm);
+  water.rotation.x=-Math.PI/2;water.position.set(0,WATER_Y,(LZ-LX)/2);scene.add(water);
+  window.__water=water;
+  // puente
+  const br=[],len=LAKE+2*(CITY_E-HALF>0?0:0),zm=(CITY_E+BR1)/2,bl=BR1-CITY_E;
+  br.push(boxG(14.4,.7,bl,0,-.35,zm,0x9aa0a6),boxG(14.4,.05,bl,0,.025,zm,0x363a40));
+  for(let z=CITY_E+10;z<BR1;z+=20)br.push(boxG(.3,.03,6,0,.06,z,0xe7d36a));
+  for(let z=CITY_E+20;z<BR1;z+=40)br.push(boxG(3,WATER_BED*-1+.5,3,-5,-.7-(1.2)/2,z,0x808890),boxG(3,1.7,3,5,-.7-(1.2)/2,z,0x808890));
+  for(const s of[-1,1]){
+    br.push(boxG(.4,1.1,bl,s*7,.55,zm,0xc9ced4));
+    addCol(s*7-.2,s*7+.2,CITY_E,BR1,1.1);
+    for(let z=CITY_E+15;z<BR1;z+=30){br.push(boxG(.25,6,.25,s*7,3,z,0x555a60),boxG(1.2,.25,.25,s*7-s*.5,6,z,0x555a60),boxG(.5,.3,.5,s*7-s*1.1,5.9,z,0xfff1b0))}}
+  // arco de entrada a Beldias
+  br.push(boxG(1.4,14,1.4,-8,7,BR1,0xd0a93a),boxG(1.4,14,1.4,8,7,BR1,0xd0a93a),boxG(17.4,2.2,1.4,0,14,BR1,0xd0a93a));
+  scene.add(mk(br));
+  // Beldias: calles y bloques
+  const rd=[],bl2=[];
+  for(let i=0;i<5;i++)rd.push(boxG(R,.04,BE-BR1,(i-2)*P,.02,(BR1+BE)/2,0x363a40));
+  for(let j=0;j<5;j++)rd.push(boxG(2*BHW,.05,R,0,.03,BZB+j*P,0x363a40));
+  scene.add(mk(rd));
+  const bld=[],trees=[],lamps=[];
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+    const cx=(i-1.5)*P,cz=BZB+(j+.5)*P,plaza=(i===1&&j===1)||(i===2&&j===2);
+    beldiasBlocks.push({cx,cz,plaza});
+    bld.push(boxG(B,.36,B,cx,0,cz,plaza?0xcfc3a0:0xb4b6b8));addCol(cx-B/2,cx+B/2,cz-B/2,cz+B/2,.18);
+    if(plaza){buildPlaza(cx,cz,bld);continue}
+    for(let a=0;a<2;a++)for(let b=0;b<2;b++){
+      const lx=cx+(a?1:-1)*14,lz=cz+(b?1:-1)*14,w=20+srnd()*6,d=20+srnd()*6,h=Math.round(30+srnd()*60);
+      bld.push(bldG(w,h,d,lx,.18,lz,spk(WALLS)));addCol(lx-w/2,lx+w/2,lz-d/2,lz+d/2,h+.18);
+      const sw=w*.84,sh=Math.min(h*.55,26);
+      addScreen(lx,.18+h*.5,lz+(b?d/2:-d/2)+(b?.12:-.12),b?0:Math.PI,sw,sh);
+      if(a===b||h>70)addScreen(lx+(a?w/2+.12:-w/2-.12),.18+h*.62,lz,a?Math.PI/2:-Math.PI/2,d*.8,Math.min(h*.45,20));
+    }
+  }
+  scene.add(mk(bld));
+  // luces de calle en Beldias
+  for(let j=0;j<5;j++)for(let x=-BHW+12;x<BHW-8;x+=30)lamps.push(boxG(.3,7,.3,x,3.5,BZB+j*P-R/2-.4,0x555a60),boxG(1.4,.3,.4,x,7,BZB+j*P-R/2-.4,0xfff1b0));
+  scene.add(mk(lamps));
+}
+function addScreen(x,y,z,ry,w,h){
+  const t=screenTex[Math.floor(srnd()*screenTex.length)];
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),t.mat);m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);
+  const fr=new THREE.Mesh(new THREE.PlaneGeometry(w+1.2,h+1.2),new THREE.MeshBasicMaterial({color:0x15171b}));
+  fr.position.set(x-Math.sin(ry)*.05,y,z-Math.cos(ry)*.05);fr.rotation.y=ry;scene.add(fr)}
+function buildPlaza(cx,cz,bld){
+  const T=18,pl=[];
+  bld.push(boxG(2*T,ESC_H,2*T,cx,ESC_H/2,cz,0xb8b0a0),boxG(2*T+1,.5,2*T+1,cx,ESC_H+.25-.05,cz,0xd9d2c0));
+  addCol(cx-T,cx+T,cz-T,cz+T,ESC_H);
+  // pantalla gigante encima de la plaza
+  bld.push(boxG(1.2,16,1.2,cx-9,ESC_H+8,cz,0x444a52),boxG(1.2,16,1.2,cx+9,ESC_H+8,cz,0x444a52));
+  addCol(cx-9.6,cx-8.4,cz-.6,cz+.6,ESC_H+16);addCol(cx+8.4,cx+9.6,cz-.6,cz+.6,ESC_H+16);
+  addScreen(cx,ESC_H+13,cz+.7,0,19,9);addScreen(cx,ESC_H+13,cz-.7,Math.PI,19,9);
+  // bancas
+  for(let k=-1;k<=1;k+=2)bld.push(boxG(8,.5,1.2,cx+k*9,ESC_H+.75,cz+k*10,0x6b4a2f));
+  // escaleras: sur (suben hacia +z) y norte (suben hacia -z)
+  for(const dir of[1,-1]){
+    const zT=cz-dir*T,zF=zT-dir*ESC_L;
+    // cuña de concreto
+    const x0=cx-6.6,x1=cx+6.6,g=new THREE.BufferGeometry();
+    const A=[x0,0,zF],Bv=[x0,0,zT],C=[x0,ESC_H,zT],A2=[x1,0,zF],B2=[x1,0,zT],C2=[x1,ESC_H,zT];
+    const tri=[A,Bv,C,A2,C2,B2,A,C,C2,A,C2,A2,A,A2,B2,A,B2,Bv,Bv,B2,C2,Bv,C2,C];
+    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(tri.flat()),3));g.computeVertexNormals();
+    const wedge=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x9a9ea6,side:THREE.DoubleSide}));scene.add(wedge);
+    // pasamanos y peldaños
+    const th=Math.atan2(ESC_H,ESC_L),Ls=Math.hypot(ESC_H,ESC_L),grp=new THREE.Group();
+    grp.position.set(cx,ESC_H/2+.08,(zF+zT)/2);grp.rotation.x=dir>0?-th:th;scene.add(grp);
+    for(const k of[-4,4]){
+      const st=new THREE.Mesh(new THREE.BoxGeometry(3,.16,Ls),new THREE.MeshLambertMaterial({map:stepTex}));st.position.x=k;grp.add(st);
+      for(const s of[-1.7,1.7]){const r=new THREE.Mesh(new THREE.BoxGeometry(.18,1.1,Ls),new THREE.MeshLambertMaterial({color:0x222529}));r.position.set(k+s,.6,0);grp.add(r)}}
+    // colision: todo salvo los primeros 2.5 m (zona de entrada)
+    const za=zF+dir*2.5;addCol(x0,x1,Math.min(za,zT),Math.max(za,zT),ESC_H);
+    escs.push({x:cx-4,x2:cx+4,zF,zT,dir,y1:ESC_H});
+  }
+}
+// pantallas animadas (placeholders de colores con texto)
+(function(){
+  const defs=[['#ff3d81','#7a1fff','TU VIDEO AQUÍ'],['#00c2ff','#0a2a8a','BELDIAS'],['#ffb300','#e8272c','¡PUBLICIDAD!'],['#31d67b','#075a3a','PROPONE UN VIDEO'],['#b46bff','#1b1b6b','RESTAR GAMES'],['#ff7a3d','#3b0f5e','COMENTA QUÉ VER']];
+  for(const d of defs){
+    const c=document.createElement('canvas');c.width=256;c.height=144;
+    const tx=new THREE.CanvasTexture(c);
+    screenTex.push({c,tx,d,mat:new THREE.MeshBasicMaterial({map:tx})})}
+})();
+let scrT=0;
+function drawScreens(){
+  const t=gameTime;
+  screenTex.forEach((s,k)=>{
+    const g=s.c.getContext('2d'),W=256,H=144,gr=g.createLinearGradient(0,0,W,H);
+    gr.addColorStop(0,s.d[0]);gr.addColorStop(1,s.d[1]);g.fillStyle=gr;g.fillRect(0,0,W,H);
+    g.fillStyle='rgba(255,255,255,.14)';
+    for(let i=0;i<6;i++){const x=((t*30*(1+k*.2)+i*60)%(W+60))-30;g.fillRect(x,0,18,H)}
+    g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,H*.38,W,H*.24);
+    g.fillStyle='#fff';g.font='bold 26px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(s.d[2],W/2,H/2);
+    g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(W/2+Math.sin(t*2+k)*80,H*.85,6,0,TAU);g.fill();
+    s.tx.needsUpdate=true})}
+function updExtra(dt){
+  scrT-=dt;if(scrT<=0){scrT=.25;if(player.z>BR1-250)drawScreens()}
+  stepTex.offset.y=(stepTex.offset.y+dt*.5)%1;
+  if(window.__water)__water.material.opacity=.7+Math.sin(gameTime*.8)*.04}
+function sinkVeh(v){
+  if(v.dead)return;
+  v.dead=true;v.wreckT=0;v.sink=0;v.speed=0;v.vx=v.vz=0;v.ai='wreck';v.body.material=wreckMat;
+  burst(v.x,WATER_Y,v.z,22,0xdff1ff,4,.9,.35,9)}
+/* escaleras eléctricas: entrar -> pantalla oscura -> aparece al final -> avanza -> control */
+function escCheck(){
+  esc.cd=Math.max(0,esc.cd-(1/60));
+  if(esc.cd>0||player.z<BR1)return;
+  for(const e of escs){
+    for(const ex of[e.x,e.x2]){
+      if(Math.abs(player.x-ex)>1.6)continue;
+      const dFoot=(player.z-e.zF)*e.dir,dTop=(e.zT-player.z)*e.dir;
+      if(player.y<1.5&&dFoot>-.6&&dFoot<1.6){startEsc(e,ex,true);return}
+      if(player.y>ESC_H-1.5&&dTop<-.1&&dTop>-1.6){startEsc(e,ex,false);return}}}}
+function startEsc(e,ex,up){
+  esc.on=true;esc.t=0;esc.e=e;esc.up=up;esc.ex=ex;
+  player.vx=player.vz=player.vy=0;player.climbing=false;player.glide=false}
+function updEsc(dt){
+  const e=esc.e,up=esc.up;esc.t+=dt;
+  const T0=.7,T1=.45,T2=.6,T3=2.2; // oscurece / negro / aparece / avanza
+  const zS=up?e.zF:e.zT,zE=up?e.zT:e.zF,yS=up?0:ESC_H,yE=up?ESC_H:0,face=Math.atan2(0,(zE-zS));
+  const at=f=>{const z=zS+(zE-zS)*f;player.x=esc.ex;player.z=z;player.y=yS+(yE-yS)*f;player.face=zE>zS?0:Math.PI};
+  let spd=0;
+  if(esc.t<T0){ // se posiciona en la escalera y la pantalla se oscurece
+    const f=esc.t/T0;at(Math.min(.04,f*.04)+0);fadeEl.style.opacity=f*f;spd=3}
+  else if(esc.t<T0+T1){fadeEl.style.opacity=1;at(.55)}
+  else if(esc.t<T0+T1+T2){ // reaparece ya subiendo
+    const f=(esc.t-T0-T1)/T2;at(.55+f*.05);fadeEl.style.opacity=1-f}
+  else if(esc.t<T0+T1+T2+T3){
+    const f=(esc.t-T0-T1-T2)/T3;at(.6+f*.4);fadeEl.style.opacity=0}
+  else{ // llegó: devolver el control
+    esc.on=false;esc.cd=1.5;fadeEl.style.opacity=0;
+    player.z=zE+(zE>zS?1:-1)*2.6;player.x=esc.ex;player.y=yE;player.onGround=true;player.face=zE>zS?0:Math.PI;
+    player.vx=player.vz=0;yaw=zE>zS?0:Math.PI;return}
+  poseHuman(human,player.x,player.y,player.z,player.face,0,0,false,false,0,false,false,false);
+  human.g.rotation.z=0;wMeshes.forEach(m=>{if(m)m.visible=false})}
+buildExtra();
+
 /* ============ ESTADO GLOBAL ============ */
 const player={x:11,y:.18,z:11,vy:0,vx:0,vz:0,yaw:0,face:0,hp:100,money:2500,veh:null,weapon:1,onGround:true,climbing:false,cdx:0,cdz:0,fireT:0,punchT:0,lastHurt:0,walkPh:0,glide:false,aimT:0,dead:false};
 const vehicles=[],peds=[];
@@ -397,7 +563,7 @@ function makeVeh(type,x,z,h,o){
   scene.add(g);
   const v={type,T,g,body,x,z,h,vx:0,vz:0,hp:T.hp,dead:false,off:false,ai:o.ai||'park',kin:false,speed:0,dir:0,police:!!o.police,occ:!!o.occ,roll:0,th:0,st:0,hb:0,stuck:0,rev:0,revSt:1,cruise:rnd(9,15),cell:0,noTurn:0,cargo:o.police?2:0,leave:false,t:0,smoke:0,wreckT:0,isBike:type==='bike',col,id:(window.__vid=(window.__vid||0)+1)};
   vehicles.push(v);syncVeh(v);return v}
-function syncVeh(v){v.g.position.set(v.x,0,v.z);v.g.rotation.set(0,v.h,0,'YXZ');if(v.isBike)v.body.rotation.z=v.roll}
+function syncVeh(v){v.g.position.set(v.x,v.sink||0,v.z);v.g.rotation.set(0,v.h,0,'YXZ');if(v.isBike)v.body.rotation.z=v.roll}
 function dirH(d){return d*Math.PI/2}
 function laneSet(v,d,m,s){ // place on road: axis line index m, coordinate s along it
   v.dir=d;v.h=dirH(d);const off=2.6;
@@ -435,7 +601,7 @@ function physVeh(v,dt){
   vl*=Math.exp(-(v.hb?1.1:T.grip)*dt);
   v.vx=fx*vf+rx*vl;v.vz=fz*vf+rz*vl;v.x+=v.vx*dt;v.z+=v.vz*dt;v.speed=vf;
   vehCollide(v);
-  v.x=clamp(v.x,-LIM,LIM);v.z=clamp(v.z,-LIM,LIM);
+  clampW(v);
   if(v.isBike){const tr=v.st*Math.min(Math.abs(vf)/18,1)*.55;v.roll+=(tr-v.roll)*Math.min(1,8*dt)}
 }
 function vehCollide(v){
@@ -617,7 +783,7 @@ function pedUpdate(p,dt){
     if(k>0){p.x+=mx*k*dt;p.z+=mz*k*dt;const ty=Math.atan2(mx,mz);p.yaw+=wrapA(ty-p.yaw)*Math.min(1,10*dt);p.ph+=k*dt*2.2}
   }
   if(p.state==='flee'||p.cop){pushCircle(p,.4,p.y)}
-  p.x=clamp(p.x,-LIM,LIM);p.z=clamp(p.z,-LIM,LIM);
+  p.x=clamp(p.x,-CLIM,CLIM);p.z=clamp(p.z,-CLIM,CLIM);
   p.y=groundAt(p.x,p.z,.5);
   const moving=(p.cop?p.sp:spd)>.1,sw=moving?Math.sin(p.ph)*(.55+Math.min((p.cop?p.sp:spd)/6,.6)):0;
   h.legL.rotation.x=sw;h.legR.rotation.x=-sw;
@@ -919,6 +1085,7 @@ function updDrive(dt){
   if(joy.id!==null){th+=-joy.y*(Math.abs(joy.y)>.15?1:0);st+=joy.x*(Math.abs(joy.x)>.1?1:0)}
   v.th=clamp(th,-1,1);v.st=clamp(st,-1,1);v.hb=(keys.Space||input.jump)?1:0;
   physVeh(v,dt);vehHitPeds(v,dt);
+  if(inWater(v.x,v.z)&&!v.mp){exitVeh(true);sinkVeh(v);return}
   player.x=v.x;player.z=v.z;player.y=0;
   if(input.use){input.use=false;exitVeh()}
 }
@@ -930,7 +1097,8 @@ function updFoot(dt){
   const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}
   const run=keys.ShiftLeft||keys.ShiftRight||input.run||(joy.id!==null&&l>.9);
   const fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
-  const sp=(run?8.2:4.6),tvx=(fx*my+rx*mx)*sp,tvz=(fz*my+rz*mx)*sp;
+  const wet=inWater(player.x,player.z);
+  const sp=(run?8.2:4.6)*(wet?.5:1),tvx=(fx*my+rx*mx)*sp,tvz=(fz*my+rz*mx)*sp;
   const jumpHeld=keys.Space||input.jump;
   const acc=player.onGround?14:4;
   if(!player.climbing){player.vx+=(tvx-player.vx)*Math.min(1,acc*dt);player.vz+=(tvz-player.vz)*Math.min(1,acc*dt)}
@@ -938,6 +1106,7 @@ function updFoot(dt){
   if(jumpHeld&&player.onGround&&!player.climbing&&!player.jumpLatch){player.vy=9.5;player.onGround=false;player.jumpLatch=true}
   if(!jumpHeld)player.jumpLatch=false;
   player.vy-=28*dt;
+  if(wet&&player.y<WATER_Y+.3&&!player.climbing){player.vy=(WATER_Y-.85-player.y)*5;player.onGround=false}
   player.glide=false;
   if(!player.onGround&&!player.climbing&&jumpHeld&&player.vy<-2&&player.y>4){player.vy=Math.max(player.vy,-4.2);player.glide=true;player.vx+=(fx*Math.max(my,.4)*10-player.vx)*Math.min(1,2*dt);player.vz+=(fz*Math.max(my,.4)*10-player.vz)*Math.min(1,2*dt)}
   // mover
@@ -954,10 +1123,10 @@ function updFoot(dt){
   player.y+=player.vy*dt;
   const gy=groundAt(player.x,player.z,player.y+.5);
   if(player.y<=gy){
-    if(player.vy<-22&&!player.glide)hurt((-player.vy-21)*3.2);
+    if(player.vy<-22&&!player.glide&&gy>-1)hurt((-player.vy-21)*3.2);
     player.y=gy;player.vy=0;player.onGround=true;player.climbing=false}
   else if(player.y>gy+.15)player.onGround=false;
-  player.x=clamp(player.x,-LIM,LIM);player.z=clamp(player.z,-LIM,LIM);
+  clampW(player);
   if(player.y<-10){player.y=gy;}
   // orientacion
   const w=WEAPONS[player.weapon],spd=Math.hypot(player.vx,player.vz);
@@ -966,6 +1135,9 @@ function updFoot(dt){
   else if(spd>.5)player.face+=wrapA(Math.atan2(player.vx,player.vz)-player.face)*Math.min(1,12*dt);
   if(player.glide)player.face+=wrapA(Math.atan2(player.vx,player.vz)-player.face)*Math.min(1,6*dt);
   player.walkPh+=spd*dt*2.1;
+  if(wet&&!player._wet)burst(player.x,WATER_Y,player.z,14,0xdff1ff,3,.7,.3,9);
+  player._wet=wet;
+  if(wet&&spd>1&&((player._sp=(player._sp||0)-dt)<=0)){player._sp=.14;emit(player.x,WATER_Y,player.z,rnd(-1,1),rnd(1.5,3),rnd(-1,1),.5,0xdff1ff,.22,9)}
   // subir vehiculo
   if(input.use){input.use=false;const v=nearestVeh(5);if(v)enterVeh(v)}
 }
@@ -984,8 +1156,10 @@ function poseHuman(h,x,y,z,face,spd,ph,armed,two,punchT,glide,climb,seated){
 const mm=$('mm'),mc=mm.getContext('2d');
 function drawMinimap(){
   const S=.62,W=208,c=mc;c.save();c.clearRect(0,0,W,W);c.beginPath();c.arc(104,104,104,0,TAU);c.clip();
-  c.fillStyle='#4c5159';c.fillRect(0,0,W,W);
+  c.fillStyle='#2f6f9c';c.fillRect(0,0,W,W);
   c.translate(104,104);c.rotate(yaw-Math.PI);c.scale(S,S);c.translate(-player.x,-player.z);
+  c.fillStyle='#4c5159';c.fillRect(-CITY_E,-CITY_E,2*CITY_E,2*CITY_E);c.fillRect(-BHW,BR1,2*BHW,BE-BR1);c.fillRect(-7,CITY_E,14,LAKE);
+  for(const b of beldiasBlocks){if(Math.abs(b.cx-player.x)>220||Math.abs(b.cz-player.z)>220)continue;c.fillStyle=b.plaza?'#caa64a':'#8d9298';c.fillRect(b.cx-B/2,b.cz-B/2,B,B)}
   // el eje: x del mundo -> pantalla x, z -> pantalla y (z positivo hacia abajo). yaw rota para que 'adelante' quede arriba
   for(let i=0;i<N;i++)for(let j=0;j<N;j++){const cx=(i+.5-N/2)*P,cz=(j+.5-N/2)*P;if(Math.abs(cx-player.x)>220||Math.abs(cz-player.z)>220)continue;c.fillStyle=parkBlocks.has(i*100+j)?'#4f8a45':'#8d9298';c.fillRect(cx-B/2,cz-B/2,B,B)}
   for(const v of vehicles){if(!live(v)||!v.police)continue;c.fillStyle='#4d8dff';c.beginPath();c.arc(v.x,v.z,6,0,TAU);c.fill()}
@@ -1005,7 +1179,7 @@ function updCamera(dt){
   let d=dist*camZoom;
   for(;d>1.2;d-=.7){const cx=px-Math.sin(yaw)*cp*d,cy=ty+sp*d,cz=pz-Math.cos(yaw)*cp*d;if(!solidAt(cx,Math.max(cy,.3),cz)&&cy>.5)break}
   const k=Math.min(1,12*dt);
-  const wx=px-Math.sin(yaw)*cp*d,wy=Math.max(ty+sp*d,groundAt(px,pz,ty)+.6),wz=pz-Math.cos(yaw)*cp*d;
+  const wx=px-Math.sin(yaw)*cp*d,wy=Math.max(ty+sp*d,groundAt(px,pz,ty)+.6,inWater(px,pz)?.5:-1e9),wz=pz-Math.cos(yaw)*cp*d;
   camX+=(wx-camX)*k;camY+=(wy-camY)*k;camZ+=(wz-camZ)*k;
   camera.position.set(camX,camY,camZ);
   camera.lookAt(px+Math.sin(yaw)*2,ty,pz+Math.cos(yaw)*2);
@@ -1022,21 +1196,22 @@ function updHUD(dt){
   starsEl.className=wanted.stars>0?'flash':'';
   let h='';
   if(!player.veh){const v=nearestVeh(5);if(v)h=(isTouch?'ENTRAR':'E')+' · '+(v.isBike?'subir a la moto':v.police?'robar patrulla':v.occ?'robar auto':'subir al auto');
-    else if(player.climbing)h='Trepando…';else if(player.glide)h='Planeando';}
+    else if(inWater(player.x,player.z)&&player.y<0)h='Nadando';else if(player.climbing)h='Trepando…';else if(player.glide)h='Planeando';}
   else h=(isTouch?'ENTRAR':'E')+' · bajar';
   hintEl.textContent=h;hintEl.classList.toggle('show',!!h&&!wheelOpen);
   const w=WEAPONS[player.weapon];crossEl.classList.toggle('on',!w.melee&&(!player.veh||player.veh.isBike));
   $('bUse').textContent=player.veh?'BAJAR':'ENTRAR';$('bJump').textContent=player.veh?'FRENO':'SALTAR';
 }
 function worldUpdate(dt){
-  gameTime+=dt;
+  gameTime+=dt;updExtra(dt);
   // vehiculos
   const act=[];
   for(const v of vehicles){
-    if(v.dead){v.wreckT+=dt;if(v.wreckT>25)v.g.visible=false;syncVeh(v);continue}
+    if(v.dead){v.wreckT+=dt;if(v.sink!==undefined)v.sink=Math.max(-3,v.sink-dt*1.2);if(v.wreckT>25)v.g.visible=false;syncVeh(v);continue}
     if(v.off)continue;
     const d2=dist2(v.x,v.z,player.x,player.z);if(d2>340*340&&v!==player.veh&&!(window.mpNear&&window.mpNear(v)))continue;
     act.push(v);
+    if(!v.mp&&v!==player.veh&&inWater(v.x,v.z))sinkVeh(v);
     if(v===player.veh)continue;
     if((v.mp||v.mpDrv)&&window.mpProxy){window.mpProxy(v,dt);continue}
     if(v.kin)trafficUpd(v,dt);
@@ -1070,7 +1245,8 @@ function worldUpdate(dt){
   if(!player.dead&&gameTime-player.lastHurt>6&&player.hp<100)player.hp=Math.min(100,player.hp+dt*3);
 }
 function playerUpdate(dt){
-  if(player.dead){return}
+  if(player.dead){esc.on=false;fadeEl.style.opacity=0;return}
+  if(esc.on){updEsc(dt);return}
   player.fireT=Math.max(0,player.fireT-dt);player.aimT=Math.max(0,player.aimT-dt);player.punchT=Math.max(0,player.punchT-dt);
   if(flashT>0){flashT-=dt;if(flashT<=0)flash.visible=false}
   const w=WEAPONS[player.weapon];
@@ -1083,6 +1259,7 @@ function playerUpdate(dt){
     wMeshes.forEach((m,k)=>{if(m)m.visible=k===player.weapon&&v.isBike});
     if(v.isBike&&w.melee){}
   }else{
+    escCheck();if(esc.on){updEsc(dt);return}
     updFoot(dt);human.g.rotation.z=0;
     const armed=!w.melee;
     wMeshes.forEach((m,k)=>{if(m)m.visible=k===player.weapon});
