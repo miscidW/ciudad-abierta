@@ -415,7 +415,7 @@ function buildPlaza(cx,cz,bld){
     grp.position.set(cx,ESC_H/2+.08,(zF+zT)/2);grp.rotation.x=dir>0?-th:th;scene.add(grp);
     for(const k of[-4,4]){
       const st=new THREE.Mesh(new THREE.BoxGeometry(3,.16,Ls),new THREE.MeshLambertMaterial({map:stepTex}));st.position.x=k;grp.add(st);
-      for(const s of[-1.7,1.7]){const r=new THREE.Mesh(new THREE.BoxGeometry(.18,1.1,Ls),new THREE.MeshLambertMaterial({color:0x222529}));r.position.set(k+s,.6,0);grp.add(r)}}
+      for(const s of[-1.7,1.7]){const r=new THREE.Mesh(new THREE.BoxGeometry(.1,.45,Ls),new THREE.MeshLambertMaterial({color:0x3a3f46}));r.position.set(k+s,.3,0);grp.add(r)}}
     // colision: todo salvo los primeros 2.5 m (zona de entrada)
     const za=zF+dir*2.5;addCol(x0,x1,Math.min(za,zT),Math.max(za,zT),ESC_H);
     escs.push({x:cx-4,x2:cx+4,zF,zT,dir,y1:ESC_H});
