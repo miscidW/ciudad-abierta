@@ -272,8 +272,8 @@ function pushCircle(o,r,yFeet){
 /* ============ CITY ============ */
 const N=12,B=64,R=18,P=82,HALF=N*P/2+R/2;
 const LIM=HALF+90;
-const CITY_E=HALF+24,LAKE=110,BR1=CITY_E+LAKE,BZB=BR1+R/2,BHW=2*P+R/2+6,BE=BZB+4*P+R/2+6;
-const LIMX=CITY_E+LAKE-10,LIMZ=BE+30,CLIM=CITY_E-4,WATER_BED=-1.5,WATER_Y=-.28,ESC_H=7,ESC_L=12;
+const CITY_E=HALF+24,LAKE=110,BRL=600,BR1=CITY_E+BRL,BZB=BR1+R/2,BHW=2*P+R/2+6,BE=BZB+4*P+R/2+6;
+const LIMX=CITY_E+LAKE-10,LIMZ=BE+30,CLIM=CITY_E-4,WATER_BED=-4,WATER_Y=-2.2,ESC_H=7,ESC_L=12;
 function inWater(x,z){
   if(Math.abs(x)<=CITY_E&&Math.abs(z)<=CITY_E)return false;
   if(z>=BR1&&z<=BE&&Math.abs(x)<=BHW)return false;
@@ -367,11 +367,11 @@ const spk=a=>a[Math.floor(srnd()*a.length)];
 function buildExtra(){
   const L=[],SHORE=0x76a35d,LX=CITY_E+LAKE,LZ=BE+60,FAR=3500;
   // orillas verdes alrededor del lago (reemplaza el plano de pasto infinito)
-  L.push(boxG(FAR,1.44,2*FAR,-LX-FAR/2,-.78,0,SHORE),boxG(FAR,1.44,2*FAR,LX+FAR/2,-.78,0,SHORE));
-  L.push(boxG(2*LX,1.44,FAR,0,-.78,-LX-FAR/2,SHORE),boxG(2*LX,1.44,FAR,0,-.78,LZ+FAR/2,SHORE));
+  L.push(boxG(FAR,4,2*FAR,-LX-FAR/2,-2.06,0,SHORE),boxG(FAR,4,2*FAR,LX+FAR/2,-2.06,0,SHORE));
+  L.push(boxG(2*LX,4,FAR,0,-2.06,-LX-FAR/2,SHORE),boxG(2*LX,4,FAR,0,-2.06,LZ+FAR/2,SHORE));
   // isla de la ciudad y de Beldias
-  L.push(boxG(2*CITY_E,1.44,2*CITY_E,0,-.78,0,SHORE));
-  L.push(boxG(2*BHW,1.5,BE-BR1,0,-.75,(BR1+BE)/2,0x6b7078));
+  L.push(boxG(2*CITY_E,4,2*CITY_E,0,-2.06,0,0x8a8f95));
+  L.push(boxG(2*BHW,4,BE-BR1,0,-2.06,(BR1+BE)/2,0x6b7078));
   L.push(boxG(R,.04,CITY_E-HALF,0,.02,(HALF+CITY_E)/2,0x363a40));
   scene.add(mk(L));
   // agua y fondo
@@ -382,10 +382,15 @@ function buildExtra(){
   water.rotation.x=-Math.PI/2;water.position.set(0,WATER_Y,(LZ-LX)/2);scene.add(water);
   window.__water=water;
   // puente
-  const br=[],len=LAKE+2*(CITY_E-HALF>0?0:0),zm=(CITY_E+BR1)/2,bl=BR1-CITY_E;
-  br.push(boxG(14.4,.7,bl,0,-.35,zm,0x9aa0a6),boxG(14.4,.05,bl,0,.025,zm,0x363a40));
+  const br=[],zm=(CITY_E+BR1)/2,bl=BR1-CITY_E;
+  br.push(boxG(14.4,3,bl,0,-1.5,zm,0xcdc6b4),boxG(14.4,.05,bl,0,.025,zm,0x363a40));
   for(let z=CITY_E+10;z<BR1;z+=20)br.push(boxG(.3,.03,6,0,.06,z,0xe7d36a));
-  for(let z=CITY_E+20;z<BR1;z+=40)br.push(boxG(3,WATER_BED*-1+.5,3,-5,-.7-(1.2)/2,z,0x808890),boxG(3,1.7,3,5,-.7-(1.2)/2,z,0x808890));
+  // arcos de piedra a los lados (como en el dibujo)
+  const SP=20,na=Math.floor(bl/SP);
+  for(let k=0;k<na;k++){const zc=CITY_E+(k+.5)*(bl/na);
+    for(const sd of[-1,1]){
+      const g=new THREE.CircleGeometry(1.7,20,0,Math.PI).toNonIndexed();g.scale(3.2,1.15,1);g.rotateY(sd*Math.PI/2);g.translate(sd*7.25,WATER_Y,zc);br.push(paint(g,0x1b2733))}
+    br.push(boxG(15.2,3,2.4,0,-1.5,CITY_E+k*(bl/na),0xb9b2a0))}
   for(const s of[-1,1]){
     br.push(boxG(.4,1.1,bl,s*7,.55,zm,0xc9ced4));
     addCol(s*7-.2,s*7+.2,CITY_E,BR1,1.1);
@@ -1202,7 +1207,7 @@ function drawMinimap(){
   const S=.62,W=208,c=mc;c.save();c.clearRect(0,0,W,W);c.beginPath();c.arc(104,104,104,0,TAU);c.clip();
   c.fillStyle='#2f6f9c';c.fillRect(0,0,W,W);
   c.translate(104,104);c.rotate(yaw-Math.PI);c.scale(S,S);c.translate(-player.x,-player.z);
-  c.fillStyle='#4c5159';c.fillRect(-CITY_E,-CITY_E,2*CITY_E,2*CITY_E);c.fillRect(-BHW,BR1,2*BHW,BE-BR1);c.fillRect(-7,CITY_E,14,LAKE);
+  c.fillStyle='#4c5159';c.fillRect(-CITY_E,-CITY_E,2*CITY_E,2*CITY_E);c.fillRect(-BHW,BR1,2*BHW,BE-BR1);c.fillRect(-7,CITY_E,14,BR1-CITY_E);
   for(const b of beldiasBlocks){if(Math.abs(b.cx-player.x)>220||Math.abs(b.cz-player.z)>220)continue;c.fillStyle=b.plaza?'#caa64a':'#8d9298';c.fillRect(b.cx-B/2,b.cz-B/2,B,B)}
   // el eje: x del mundo -> pantalla x, z -> pantalla y (z positivo hacia abajo). yaw rota para que 'adelante' quede arriba
   for(let i=0;i<N;i++)for(let j=0;j<N;j++){const cx=(i+.5-N/2)*P,cz=(j+.5-N/2)*P;if(Math.abs(cx-player.x)>220||Math.abs(cz-player.z)>220)continue;c.fillStyle=parkBlocks.has(i*100+j)?'#4f8a45':'#8d9298';c.fillRect(cx-B/2,cz-B/2,B,B)}
@@ -1223,7 +1228,7 @@ function updCamera(dt){
   let d=dist*camZoom;
   for(;d>1.2;d-=.7){const cx=px-Math.sin(yaw)*cp*d,cy=ty+sp*d,cz=pz-Math.cos(yaw)*cp*d;if(!solidAt(cx,Math.max(cy,.3),cz)&&cy>.5)break}
   const k=Math.min(1,12*dt);
-  const wx=px-Math.sin(yaw)*cp*d,wy=Math.max(ty+sp*d,groundAt(px,pz,ty)+.6,inWater(px,pz)?.5:-1e9),wz=pz-Math.cos(yaw)*cp*d;
+  const wx=px-Math.sin(yaw)*cp*d,wy=Math.max(ty+sp*d,groundAt(px,pz,ty)+.6,inWater(px,pz)?WATER_Y+.7:-1e9),wz=pz-Math.cos(yaw)*cp*d;
   camX+=(wx-camX)*k;camY+=(wy-camY)*k;camZ+=(wz-camZ)*k;
   camera.position.set(camX,camY,camZ);
   camera.lookAt(px+Math.sin(yaw)*2,ty,pz+Math.cos(yaw)*2);
