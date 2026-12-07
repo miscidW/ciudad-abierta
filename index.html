@@ -197,7 +197,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v13.3</div>
+  <div id="ver">v13.4</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1485,7 +1485,15 @@ const DA=[['me','Está bien. Ya vengo con las cervezas.','da_01'],['npc','Que Di
 const D2=[['me','Aquí tienes. Tres cervezas, como pediste.','d2_01'],['npc','¡Eso! Eres buena gente, hermano.','d2_02'],['npc','Toma, es lo poco que tengo. Y si algún día necesitas algo, pregunta por Don Chepe.','d2_03'],['me','Gracias, Don Chepe. Cuídese mucho.','d2_04']];
 const dlg={on:false,phase:'',lines:[],i:0,t:0,wt:0,fa:0,intro:false,tok:0,cur:null,done:null,tx:0,tz:0};
 const VOICE={};
-function speak(txt,who){try{const sy=window.speechSynthesis;if(!sy)return;sy.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='es-MX';u.pitch=who==='me'?1.1:.55;u.rate=.97;sy.speak(u)}catch(e){}}
+let _vz=null;
+function pickVoices(){try{const all=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));if(!all.length)return null;
+  const sc=v=>(/natural|neural|online/i.test(v.name)?6:0)+(/google/i.test(v.name)?4:0)+(/microsoft/i.test(v.name)?3:0)+(/es[-_]?(mx|us|419)/i.test(v.lang)?2:0)+(v.localService?0:1);
+  all.sort((x,y)=>sc(y)-sc(x));const male=all.find(v=>/jorge|diego|pablo|raul|carlos|juan|male|hombre|alvaro|enrique|miguel/i.test(v.name)),fem=all.find(v=>v!==male);
+  _vz={me:male||all[0],npc:all.find(v=>v!==(male||all[0]))||all[0]}}catch(e){}}
+try{speechSynthesis.addEventListener('voiceschanged',pickVoices);pickVoices()}catch(e){}
+function speak(txt,who){try{const sy=window.speechSynthesis;if(!sy)return;sy.cancel();if(!_vz)pickVoices();const u=new SpeechSynthesisUtterance(txt);u.lang='es-MX';
+  const v=_vz&&_vz[who];if(v){u.voice=v;u.lang=v.lang}
+  const two=_vz&&_vz.me!==_vz.npc;u.pitch=two?1:(who==='me'?1.05:.85);u.rate=.95;sy.speak(u)}catch(e){}}
 function stopVoice(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}if(dlg.cur){try{dlg.cur.pause()}catch(e){}dlg.cur=null}}
 function voice(id,txt,who,tok){
   let fin=false;
