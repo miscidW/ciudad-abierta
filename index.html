@@ -873,9 +873,17 @@ function gapAhead(v){
     const f=dx*fx+dz*fz;if(f<.5||f>16)continue;if(Math.abs(dx*rx+dz*rz)<2)gap=Math.min(gap,f)}
   if(!player.veh){const dx=player.x-v.x,dz=player.z-v.z,f=dx*fx+dz*fz;if(f>.5&&f<16&&Math.abs(dx*rx+dz*rz)<2.2&&player.y<2)gap=Math.min(gap,f)}
   return gap}
+function lightSt(g,ax){const t=(gameTime+g*10+ax*10)%20;return t<8?0:t<10?1:2}
+function lightGap(v){
+  const ev=v.dir%2===0,sg=(v.dir===0||v.dir===1)?1:-1,a=ev?v.z:v.x,o=ev?v.x:v.z;
+  const kk=sg>0?Math.ceil(a/P):Math.floor(a/P);if(Math.abs(kk)>N/2)return 99;
+  const dl=(kk*P-a)*sg-(R/2+1.5);if(dl<-1||dl>22)return 99;
+  const m=Math.round(o/P),g=(((kk+m)%2)+2)%2,st=lightSt(g,ev?0:1);
+  if(st===0||(st===1&&dl<5))return 99;
+  return dl+7}
 function trafficUpd(v,dt){
   v.t+=dt;
-  let tgt=v.cruise;const gap=gapAhead(v);
+  let tgt=v.cruise;let gap=Math.min(gapAhead(v),lightGap(v));
   if(gap<7)tgt=0;else if(gap<17)tgt*=(gap-7)/10;
   v.speed+=clamp(tgt-v.speed,-28*dt,5*dt);
   const fx=Math.sin(v.h),fz=Math.cos(v.h);
@@ -912,9 +920,26 @@ function copCarAI(v,dt){
   v.th=th;v.st=st}
 function pedFromPool(cop){for(const p of peds)if(p.cop&&!p.active){p.active=true;p.leave=false;p.lt=0;return p}
   if(peds.filter(q=>q.cop).length>=14)return null;return pedNew(true)}
-function activeCopCars(){return vehicles.filter(v=>v.police&&live(v)&&!v.leave)}
+function activeCopCars(){return vehicles.filter(v=>v.police&&live(v)&&!v.leave&&!v.patrol)}
 let copTimer=0,siren=0;
+let patTimer=0;
+function managePatrols(dt){
+  let n=0;
+  for(const v of vehicles){if(!v.police||v===player.veh)continue;
+    if(v.patrol){
+      if(!v.kin||v.off||v.dead){v.patrol=false;if(!v.dead&&!v.off)v.ai='cop';continue}
+      if(Math.hypot(v.x-player.x,v.z-player.z)>330){v.off=true;v.g.visible=false;v.patrol=false;v.kin=false;continue}
+      if(wanted.stars>0&&Math.hypot(v.x-player.x,v.z-player.z)<260){v.patrol=false;v.occ=false;freeVeh(v);v.ai='cop';v.leave=false;v.cargo=2;v.t=0;continue}
+      n++}}
+  if(wanted.stars>0||player.dead)return;
+  patTimer-=dt;if(patTimer>0||n>=5)return;patTimer=2;
+  let v=vehicles.find(q=>q.police&&q.off&&!q.patrol);
+  if(!v){if(vehicles.filter(q=>q.police).length>=12)return;v=makeVeh('cop',0,0,0,{police:true,color:0x20242c,ai:'traffic',occ:true})}
+  v.off=false;v.g.visible=true;v.dead=false;v.hp=v.T.hp;v.leave=false;v.occ=true;v.patrol=true;v.cargo=2;v.t=0;v.body.material=v.body.material===wreckMat?new THREE.MeshLambertMaterial({vertexColors:true}):v.body.material;
+  const ev=Math.random()<.5,sg=Math.random()<.5?-1:1,lim=HALF-30,m=clamp(Math.round((ev?player.x:player.z)/P)+rint(-2,2),-N/2+1,N/2-1),sx=clamp((ev?player.z:player.x)+sg*rnd(90,220),-lim,lim);
+  laneSet(v,ev?(sg>0?2:0):(sg>0?3:1),m,sx)}
 function manageCops(dt){
+  managePatrols(dt);updLights();
   const st=wanted.stars;
   if(st===0){copTimer=0;return}
   copTimer-=dt;if(copTimer>0)return;
@@ -955,11 +980,17 @@ function arrested(){if(player.dead)return;player.dead=true;showBanner('ARRESTADO
 
 /* --- entrar / salir --- */
 function nearestVeh(maxD){let b=null,bd=maxD*maxD;for(const v of vehicles){if(!live(v)||v.police&&false)continue;const d=dist2(v.x,v.z,player.x,player.z);if(d<bd){bd=d;b=v}}return b}
+function copSees(x,z,except){
+  const los=(ax,az)=>{for(let i=1;i<6;i++){const f=i/6;if(solidAt(x+(ax-x)*f,1.2,z+(az-z)*f))return false}return true};
+  for(const p of peds){if(!p.cop||!p.active||p.dead||p.leave)continue;if(Math.hypot(p.x-x,p.z-z)<45&&los(p.x,p.z))return true}
+  for(const q of vehicles){if(q===except||!q.police||!live(q)||q.leave||q.occ===false&&!q.patrol&&q.ai!=='cop')continue;if(Math.hypot(q.x-x,q.z-z)<55&&los(q.x,q.z))return true}
+  return false}
 function enterVeh(v){
   if(v.occ){ // robar auto con conductor
-    crime(1.2);wanted.lastCrime=gameTime;v.occ=false;
-    const p=pedFromCivil();if(p){placePed(p,v.x+Math.cos(v.h)*2.2,v.z-Math.sin(v.h)*2.2);scare(p,player.x,player.z)}}
-  if(v.police){crime(2)}
+    v.occ=false;v.patrol=false;
+    if(!v.police&&copSees(v.x,v.z,v)){crime(1.2);wanted.lastCrime=gameTime}
+    const p=v.police?pedFromPool(true):pedFromCivil();if(p){placePed(p,v.x+Math.cos(v.h)*2.2,v.z-Math.sin(v.h)*2.2);if(v.police){p.leave=false;p.lt=0}else scare(p,player.x,player.z)}}
+  if(v.police){v.patrol=false;crime(2);wanted.lastCrime=gameTime}
   freeVeh(v);v.ai='player';player.veh=v;v.th=v.st=0;player.climbing=false;
   human.g.visible=v.isBike;
   if(!v.isBike)human.g.visible=false;
@@ -1272,7 +1303,7 @@ function worldUpdate(dt){
       if(!v.off)physVeh(v,dt)}
     if(v.hp<40&&!v.dead){v.smoke-=dt;if(v.smoke<=0){v.smoke=.12;emit(v.x+rnd(-.5,.5),1.4,v.z+rnd(-.5,.5),rnd(-.5,.5),2,rnd(-.5,.5),.9,v.hp<20?0xff7a20:0x555555,.5,0)}}
     if(v.hp<=0&&!v.dead)damageVeh(v,1);
-    if(!v.police&&!v.kin||v.police)vehHitPeds(v,dt);
+    if(!v.police&&!v.kin||v.police&&!v.patrol)vehHitPeds(v,dt);
     if(v.isBike)v.body.rotation.z=v.roll;syncVeh(v)}
   if(player.veh)syncVeh(player.veh);
   for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const a=act[i],b=act[j];if(Math.abs(a.x-b.x)<6&&Math.abs(a.z-b.z)<6)pairVeh(a,b)}
@@ -1281,7 +1312,7 @@ function worldUpdate(dt){
   manageCops(dt);
   // buscado: decae si nadie te ve
   let near=1e9;for(const p of peds)if(p.cop&&p.active&&!p.dead&&!p.leave){near=Math.min(near,Math.hypot(p.x-player.x,p.z-player.z))}
-  for(const v of vehicles)if(v.police&&live(v)&&!v.leave)near=Math.min(near,Math.hypot(v.x-player.x,v.z-player.z));
+  for(const v of vehicles)if(v.police&&live(v)&&!v.leave&&!v.patrol)near=Math.min(near,Math.hypot(v.x-player.x,v.z-player.z));
   updSiren(near);
   if(wanted.heat>0){if(near>75){wanted.hidden+=dt;if(wanted.hidden>6){wanted.heat=Math.max(0,wanted.heat-dt*.5);wanted.stars=starsFor(wanted.heat)}}else wanted.hidden=Math.max(0,wanted.hidden-dt)}
   // arresto
@@ -1329,7 +1360,26 @@ function frame(now){
   renderer.render(scene,camera);
 }
 /* ============ POBLAR E INICIAR ============ */
-spawnTraffic(46);spawnParked(36);spawnPeds(240);
+const lampM=[];
+function buildLights(){
+  const poles=[],lamps={},cols=[0xff2a2a,0xffc02a,0x3ddc5a];
+  for(let g=0;g<2;g++)for(let a=0;a<2;a++)for(let c=0;c<3;c++)lamps[g+','+a+','+c]=[];
+  const h=R/2+1.5;
+  for(let i=-N/2;i<=N/2;i++)for(let j=-N/2;j<=N/2;j++){
+    const g=(((i+j)%2)+2)%2,cx=i*P,cz=j*P;
+    for(const sx of[-1,1])for(const sz of[-1,1]){
+      const x=cx+sx*h,z=cz+sz*h;
+      poles.push(boxG(.28,5.2,.28,x,2.6,z,0x3a3d44),boxG(1,1.7,1,x,5.5,z,0x1b1d22));
+      for(let c=0;c<3;c++){const y=6.05-c*.55;
+        lamps[g+',0,'+c].push(boxG(.55,.4,.1,x,y,z-sz*.53,cols[c]));
+        lamps[g+',1,'+c].push(boxG(.1,.4,.55,x-sx*.53,y,z,cols[c]))}}}
+  scene.add(mk(poles));
+  for(let g=0;g<2;g++)for(let a=0;a<2;a++)for(let c=0;c<3;c++){
+    const m=new THREE.MeshBasicMaterial({color:cols[c]});lampM.push({m,g,a,c,col:cols[c]});
+    scene.add(mk(lamps[g+','+a+','+c],m))}}
+function updLights(){for(const l of lampM){const on=lightSt(l.g,l.a)===l.c;l.m.color.setHex(on?l.col:0x181818)}}
+buildLights();
+spawnTraffic(64);spawnParked(36);spawnPeds(240);
 { // coche y moto de inicio
   const a=makeVeh('sport',5,19,0,{color:0xe74c3c,ai:'park'});
   const b=makeVeh('bike',-4.5,26,0,{color:0x2e86de,ai:'park'});b.h=0;
