@@ -172,7 +172,7 @@ body.in-veh #bUse{right:max(10px,env(safe-area-inset-right,0px));bottom:auto;top
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v12.2</div>
+  <div id="ver">v12.3</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1573,4 +1573,4 @@ window.addEventListener('pagehide',()=>{try{MP.peer&&MP.peer.destroy()}catch(e){
 })();
 </script>
 
-<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){})})}</script>

@@ -1,5 +1,5 @@
 // Funciona sin internet: guarda el juego y three.js la primera vez que se abre.
-const C = 'ciudad-abierta-v14';
+const C = 'ciudad-abierta-v15';
 const PRE = ['./', 'index.html', 'three.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -26,7 +26,7 @@ self.addEventListener('fetch', (e) => {
   };
   if (req.mode === 'navigate') {
     // La página: primero internet (para recibir actualizaciones), si no hay, la copia guardada
-    e.respondWith(fetch(req).then(store).catch(() => caches.match('index.html')));
+    e.respondWith(fetch(req,{cache:'no-store'}).then(store).catch(() => caches.match('index.html')));
     return;
   }
   e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then(store)));
