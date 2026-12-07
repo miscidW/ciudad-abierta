@@ -1,5 +1,5 @@
 // Funciona sin internet: guarda el juego y three.js la primera vez que se abre.
-const C = 'ciudad-abierta-v10';
+const C = 'ciudad-abierta-v11';
 const PRE = ['./', 'index.html', 'three.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
