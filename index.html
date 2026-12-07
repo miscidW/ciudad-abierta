@@ -197,7 +197,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v13.1</div>
+  <div id="ver">v13.2</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1439,8 +1439,8 @@ function updDayNight(dt){
 /* ============ MISIONES ============ */
 const HX=(HOUSE_B[0]+.5-N/2)*P,HZ=(HOUSE_B[1]+.5-N/2)*P,SX=(SHOP_B[0]+.5-N/2)*P,SZ=(SHOP_B[1]+.5-N/2)*P;
 const SHOP_DOOR={x:SX,z:SZ-2.6},NPC_AT={x:HX+3.5,z:HZ-1.2};
-const ms={stage:0,asked:false,intro:false};
-try{const q=JSON.parse(localStorage.getItem('ca:ms')||'null');if(q&&typeof q.stage==='number'){ms.stage=q.stage;ms.asked=!!q.asked;ms.intro=!!q.intro}}catch(e){}
+const ms={stage:0,asked:false,intro:false,met:false};
+try{const q=JSON.parse(localStorage.getItem('ca:ms')||'null');if(q&&typeof q.stage==='number'){ms.stage=q.stage;ms.asked=!!q.asked;ms.intro=!!q.intro;ms.met=!!q.met}}catch(e){}
 function msSave(){try{localStorage.setItem('ca:ms',JSON.stringify(ms))}catch(e){}}
 let npc=null,starter=null;
 const noteEl=$('note');let noteT=0;
@@ -1476,38 +1476,62 @@ function buildMission(){
   npc={h,x:NPC_AT.x,z:NPC_AT.z,y:.18,face:Math.PI,t:Math.random()*6};
   addCol(npc.x-.4,npc.x+.4,npc.z-.4,npc.z+.4,2);
 }
-const D1=[['me','Oye, hermano, ¿qué haces aquí?'],['npc','Nada, aquí tranqui, mi hermano. Echándome un traguito.'],['me','¿Vives en esta casa?'],['npc','Vivía. Ahora solo me aguanta el techo… cuando quiere.'],['npc','La vida es muy dura aquí, hermano. Uno se mata trabajando y al final no queda nada.'],['me','Lo sé. Yo también ando buscando cómo salir adelante.'],['npc','Mira, ya que andas por aquí… se me acabaron los tragos y no tengo ni un peso para ir a la tienda.'],['npc','¿Me podrías conseguir unos? Con tres cervezas me conformo. Yo te lo pago bien.']];
-const D1b=[['npc','¿Ya lo pensaste, hermano? Tres cervezas, nada más.']];
-const DA=[['me','Está bien. Ya vengo con las cervezas.'],['npc','Que Dios te lo pague. Aquí te espero.']];
-const D2=[['me','Aquí tienes. Tres cervezas, como pediste.'],['npc','¡Eso! Eres buena gente, hermano.'],['npc','Toma, es lo poco que tengo. Y si algún día necesitas algo, pregunta por Don Chepe.'],['me','Gracias, Don Chepe. Cuídese mucho.']];
-const dlg={on:false,phase:'',lines:[],i:0,t:0,done:null,tx:0,tz:0};
+const D0=[['me','Qué basurero.','d0_01'],['npc','Oye, no insultes mi casa.','d0_02'],['me','Ah, perdón.','d0_03']];
+const D1=[['me','Oye, hermano, ¿qué haces aquí?','d1_01'],['npc','Nada, aquí tranqui, mi hermano. Echándome un traguito.','d1_02'],['me','¿Vives en esta casa?','d1_03'],['npc','Vivía. Ahora solo me aguanta el techo… cuando quiere.','d1_04'],['npc','La vida es muy dura aquí, hermano. Uno se mata trabajando y al final no queda nada.','d1_05'],['me','Lo sé. Yo también ando buscando cómo salir adelante.','d1_06'],['npc','Mira, ya que andas por aquí… se me acabaron los tragos y no tengo ni un peso para ir a la tienda.','d1_07'],['npc','¿Me podrías conseguir unos? Con tres cervezas me conformo. Yo te lo pago bien.','d1_08']];
+const D1b=[['npc','¿Ya lo pensaste, hermano? Tres cervezas, nada más.','d1b_01']];
+const DA=[['me','Está bien. Ya vengo con las cervezas.','da_01'],['npc','Que Dios te lo pague. Aquí te espero.','da_02']];
+const D2=[['me','Aquí tienes. Tres cervezas, como pediste.','d2_01'],['npc','¡Eso! Eres buena gente, hermano.','d2_02'],['npc','Toma, es lo poco que tengo. Y si algún día necesitas algo, pregunta por Don Chepe.','d2_03'],['me','Gracias, Don Chepe. Cuídese mucho.','d2_04']];
+const dlg={on:false,phase:'',lines:[],i:0,t:0,wt:0,fa:0,intro:false,tok:0,cur:null,done:null,tx:0,tz:0};
+const VOICE={};
 function speak(txt,who){try{const sy=window.speechSynthesis;if(!sy)return;sy.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='es-MX';u.pitch=who==='me'?1.1:.55;u.rate=.97;sy.speak(u)}catch(e){}}
-function dlgStart(lines,done){
-  dlg.on=true;dlg.lines=lines;dlg.i=-1;dlg.done=done;dlg.phase='walk';dlg.t=0;
+function stopVoice(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}if(dlg.cur){try{dlg.cur.pause()}catch(e){}dlg.cur=null}}
+function voice(id,txt,who,tok){
+  let fin=false;
+  const go=a=>{if(fin||tok!==dlg.tok)return;fin=true;
+    if(a){try{a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>speak(txt,who));dlg.cur=a;if(isFinite(a.duration)&&a.duration>0)dlg.t=Math.max(1.5,a.duration+.45)}catch(e){speak(txt,who)}}
+    else speak(txt,who)};
+  const c=VOICE[id];if(c===false)return go(false);if(c)return go(c);
+  try{const au=new Audio('audio/'+id+'.mp3');au.preload='auto';
+    au.addEventListener('canplaythrough',()=>{VOICE[id]=au;go(au)},{once:true});
+    au.addEventListener('error',()=>{VOICE[id]=false;go(false)},{once:true});
+    setTimeout(()=>{if(!fin)go(false)},1500);au.load()}catch(e){VOICE[id]=false;go(false)}}
+function dlgStart(lines,done,intro){
+  dlg.on=true;dlg.lines=lines;dlg.i=-1;dlg.done=done;dlg.phase=intro?'fadeout':'walk';dlg.t=0;dlg.wt=0;dlg.fa=0;dlg.intro=!!intro;
   const dx=player.x-npc.x,dz=player.z-npc.z,l=Math.hypot(dx,dz)||1;dlg.tx=npc.x+dx/l*1.7;dlg.tz=npc.z+dz/l*1.7;
   player.vx=player.vz=0;document.body.classList.add('talking');input.use=false;$('dlg').style.display='none'}
 function dlgNext(){
   dlg.i++;
   if(dlg.i>=dlg.lines.length){dlgEnd();return}
   const ln=dlg.lines[dlg.i];$('dlgW').textContent=ln[0]==='me'?'TÚ':'DON CHEPE';$('dlgT').textContent=ln[1];$('dlg').style.display='block';
-  speak(ln[1],ln[0]);dlg.t=Math.max(3,ln[1].length*.085)}
+  stopVoice();dlg.tok++;dlg.t=Math.max(3,ln[1].length*.085);voice(ln[2]||('x'+dlg.i),ln[1],ln[0],dlg.tok)}
 function dlgEnd(){
   const cb=dlg.done;dlg.done=null;dlg.on=false;dlg.phase='';document.body.classList.remove('talking');$('dlg').style.display='none';
-  try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+  stopVoice();dlg.tok++;fadeEl.style.opacity=0;
   yaw=player.face;input.use=false;input.jump=false;if(cb)cb()}
-function dlgTap(){if(dlg.on&&dlg.phase==='talk')dlgNext()}
+function dlgTap(){if(dlg.on&&dlg.phase==='talk'&&(!dlg.intro||dlg.i>=0))dlgNext()}
 $('dlg').addEventListener('pointerdown',e=>{e.preventDefault();dlgTap()});
 addEventListener('keydown',e=>{if(dlg.on&&(e.code==='KeyE'||e.code==='Space'||e.code==='Enter'))dlgTap()});
 function updDlg(dt){
   input.use=false;input.jump=false;
-  if(dlg.phase!=='walk'&&dlg.phase!=='talk'){return}
+  if(dlg.phase!=='walk'&&dlg.phase!=='talk'&&dlg.phase!=='fadeout'){return}
   wMeshes.forEach(m=>{if(m)m.visible=false});
   npc.face+=wrapA(Math.atan2(player.x-npc.x,player.z-npc.z)-npc.face)*Math.min(1,6*dt);
   let spd=0;
-  if(dlg.phase==='walk'){
-    dlg.t+=dt;const dx=dlg.tx-player.x,dz=dlg.tz-player.z,d=Math.hypot(dx,dz);
-    if(d>.15&&dlg.t<3){spd=3.2;const st=Math.min(d,3.2*dt);player.x+=dx/d*st;player.z+=dz/d*st;player.face+=wrapA(Math.atan2(dx,dz)-player.face)*Math.min(1,10*dt);player.walkPh+=spd*dt*2.1}
-    else{dlg.phase='talk';dlgNext()}
+  if(dlg.phase==='fadeout'){
+    dlg.t+=dt;fadeEl.style.opacity=Math.min(1,dlg.t/.35);
+    if(dlg.t>=.35){
+      // el personaje aparece un poco mas atras, llegando a la casa
+      let dx=player.x-npc.x,dz=player.z-npc.z,l=Math.hypot(dx,dz);if(l<.5){dx=0;dz=-1;l=1}dx/=l;dz/=l;
+      for(const r of[7,6,5,4]){const x=npc.x+dx*r,z=npc.z+dz*r;if(!solidAt(x,1,z)&&!inWater(x,z)){player.x=x;player.z=z;break}}
+      player.y=groundAt(player.x,player.z,player.y+.5);player.face=Math.atan2(npc.x-player.x,npc.z-player.z);
+      const d2=Math.hypot(player.x-npc.x,player.z-npc.z);dlg.tx=npc.x+(player.x-npc.x)/d2*1.7;dlg.tz=npc.z+(player.z-npc.z)/d2*1.7;
+      dlg.fa=1;dlg.phase='walk';dlg.wt=0;dlg.t=0;camX=player.x-dx*3;camZ=player.z-dz*3;dlg.i=-1;dlgNext()}
+  }else if(dlg.phase==='walk'){
+    if(dlg.fa>0){dlg.fa=Math.max(0,dlg.fa-dt*2.5);fadeEl.style.opacity=dlg.fa}
+    if(dlg.intro)dlg.t-=dt;
+    dlg.wt+=dt;const dx=dlg.tx-player.x,dz=dlg.tz-player.z,d=Math.hypot(dx,dz);
+    if(d>.15&&dlg.wt<4){spd=3.2;const st=Math.min(d,3.2*dt);player.x+=dx/d*st;player.z+=dz/d*st;player.face+=wrapA(Math.atan2(dx,dz)-player.face)*Math.min(1,10*dt);player.walkPh+=spd*dt*2.1}
+    else{dlg.phase='talk';if(!dlg.intro)dlgNext()}
   }else{
     player.face+=wrapA(Math.atan2(npc.x-player.x,npc.z-player.z)-player.face)*Math.min(1,8*dt);
     dlg.t-=dt;if(dlg.t<=0)dlgNext()}
@@ -1536,7 +1560,7 @@ function missionStart(){
     showStory('CAPÍTULO 1','Sin rumbo',['Llegaste a Ciudad Abierta con un bolso viejo y una promesa: salir adelante.','Tu primer mes fue duro: cuartos rentados, trabajos que no duraron y deudas que no paran.','Hoy un conocido te dejó su carro prestado. Aquí todos tienen un favor que pedir… y alguien que lo cobre.','Empieza por lo que tienes al lado.'])}}
 function mAct(){
   if(!npc||player.veh||dlg.on||player.dead||esc.on)return null;
-  if((ms.stage===1||ms.stage===4)&&Math.hypot(player.x-npc.x,player.z-npc.z)<3.8&&Math.abs(player.y-npc.y)<2)return 'talk';
+  if(((ms.stage===1&&ms.met)||ms.stage===4)&&Math.hypot(player.x-npc.x,player.z-npc.z)<3.8&&Math.abs(player.y-npc.y)<2)return 'talk';
   if(ms.stage===3&&Math.hypot(player.x-SHOP_DOOR.x,player.z-SHOP_DOOR.z)<5.5)return 'shop';
   return null}
 function mDo(a){
@@ -1556,7 +1580,8 @@ let objT=0;
 function updMission(dt){
   if(!npc)return;
   if(ms.stage===0&&player.veh&&!player.veh.isBike){ms.stage=1;msSave()}
-  if(player.dead&&dlg.on&&(dlg.phase==='walk'||dlg.phase==='talk'))dlgEnd();
+  if(ms.stage===1&&!ms.met&&!player.veh&&!dlg.on&&!player.dead&&!esc.on&&Math.hypot(player.x-npc.x,player.z-npc.z)<2.2){ms.met=true;msSave();dlgStart(D0.concat(D1),showCard,true)}
+  if(player.dead&&dlg.on&&(dlg.phase==='walk'||dlg.phase==='talk'||dlg.phase==='fadeout'))dlgEnd();
   const t=msTarget();
   if(t){const pu=.28+.1*Math.sin(gameTime*4);bcn.material.opacity=pu;bcn.position.set(t.x,75,t.z);bcn.visible=true}else bcn.visible=false;
   objT-=dt;if(objT<=0){objT=.25;
@@ -1565,7 +1590,7 @@ function updMission(dt){
       const px=player.veh?player.veh.x:player.x,pz=player.veh?player.veh.z:player.z,d=Math.round(Math.hypot(t.x-px,t.z-pz));
       let tx='';
       if(ms.stage===0)tx='Sube al carro rojo que tienes al lado';
-      else if(ms.stage===1)tx=d<30?'Baja del carro y habla con el hombre de la botella':(ms.asked?'Vuelve con el hombre de la casa abandonada · ':'Ve a la casa abandonada · ')+d+' m';
+      else if(ms.stage===1)tx=d<30?(ms.met?'Baja del carro y habla con el hombre de la botella':'Baja del carro y párate en el rayo amarillo'):(ms.asked?'Vuelve con el hombre de la casa abandonada · ':'Ve a la casa abandonada · ')+d+' m';
       else if(ms.stage===3)tx='Compra 3 cervezas en la tienda · '+d+' m';
       else if(ms.stage===4)tx=d<30?'Baja del carro y dale las cervezas a Don Chepe':'Llévale las cervezas a Don Chepe · '+d+' m';
       $('objT').textContent=tx;ob.style.display='block'}}
