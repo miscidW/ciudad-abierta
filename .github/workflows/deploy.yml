@@ -19,6 +19,7 @@ jobs:
         run: |
           mkdir dist
           cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png dist/
+          cp -r audio dist/audio
           curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o dist/three.min.js
           test "$(wc -c < dist/three.min.js)" -gt 100000
           curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js -o dist/peerjs.min.js || rm -f dist/peerjs.min.js
@@ -27,7 +28,7 @@ jobs:
           cd dist
           FILES="index.html three.min.js"
           test -f peerjs.min.js && FILES="$FILES peerjs.min.js"
-          zip -q ciudad-abierta-itch.zip $FILES
+          zip -qr ciudad-abierta-itch.zip $FILES audio
           ls -la ciudad-abierta-itch.zip
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

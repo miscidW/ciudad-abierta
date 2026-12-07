@@ -197,7 +197,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v13.4</div>
+  <div id="ver">v13.5</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1565,7 +1565,9 @@ function showCard(){
   dlg.on=true;dlg.phase='card';$('mcard').style.display='flex';
   $('mYes').onclick=()=>{$('mcard').style.display='none';dlg.on=false;dlg.phase='';ms.stage=3;msSave();dlgStart(DA,()=>note('Misión aceptada: compra 3 cervezas'))};
   $('mNo').onclick=()=>{$('mcard').style.display='none';dlg.on=false;dlg.phase='';ms.asked=true;msSave();yaw=player.face}}
-function missionStart(){
+function preloadVoices(){for(const D of[D0,D1,D1b,DA,D2])for(const ln of D){const id=ln[2];if(VOICE[id]!==undefined)continue;
+  try{const au=new Audio('audio/'+id+'.mp3');au.preload='auto';au.addEventListener('canplaythrough',()=>{if(VOICE[id]===undefined)VOICE[id]=au},{once:true});au.addEventListener('error',()=>{if(VOICE[id]===undefined)VOICE[id]=false},{once:true});au.load()}catch(e){}}}
+function missionStart(){preloadVoices();
   if(ms.stage===0&&!ms.intro){ms.intro=true;msSave();
     showStory('CAPÍTULO 1','Sin rumbo',['Llegaste a Ciudad Abierta con un bolso viejo y una promesa: salir adelante.','Tu primer mes fue duro: cuartos rentados, trabajos que no duraron y deudas que no paran.','Hoy un conocido te dejó su carro prestado. Aquí todos tienen un favor que pedir… y alguien que lo cobre.','Empieza por lo que tienes al lado.'])}}
 function mAct(){
