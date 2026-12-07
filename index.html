@@ -197,7 +197,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v13.2</div>
+  <div id="ver">v13.3</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -219,6 +219,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
   <div id="mpStat">Crea una sala y pásale el código a tus amigos, o escribe el código de la sala de un amigo.</div>
 </div>
     <button id="go">JUGAR</button>
+    <button id="msReset" style="margin-top:10px;width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:transparent;color:#fff;opacity:.7;font:600 13px var(--font);letter-spacing:1px">REINICIAR MISIONES</button>
   </div>
 </div>
 <script src="three.min.js"></script>
@@ -1441,6 +1442,7 @@ const HX=(HOUSE_B[0]+.5-N/2)*P,HZ=(HOUSE_B[1]+.5-N/2)*P,SX=(SHOP_B[0]+.5-N/2)*P,
 const SHOP_DOOR={x:SX,z:SZ-2.6},NPC_AT={x:HX+3.5,z:HZ-1.2};
 const ms={stage:0,asked:false,intro:false,met:false};
 try{const q=JSON.parse(localStorage.getItem('ca:ms')||'null');if(q&&typeof q.stage==='number'){ms.stage=q.stage;ms.asked=!!q.asked;ms.intro=!!q.intro;ms.met=!!q.met}}catch(e){}
+$('msReset').addEventListener('click',e=>{if(!confirm('¿Reiniciar las misiones desde el principio?'))return;Object.assign(ms,{stage:0,asked:false,intro:false,met:false});msSave();e.target.textContent='MISIONES REINICIADAS ✓'});
 function msSave(){try{localStorage.setItem('ca:ms',JSON.stringify(ms))}catch(e){}}
 let npc=null,starter=null;
 const noteEl=$('note');let noteT=0;
