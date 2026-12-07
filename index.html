@@ -172,7 +172,7 @@ body.in-veh #bUse{right:max(10px,env(safe-area-inset-right,0px));bottom:auto;top
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v12.3</div>
+  <div id="ver">v12.4</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -602,9 +602,14 @@ function makeVeh(type,x,z,h,o){
   scene.add(g);
   const v={type,T,g,body,x,z,h,vx:0,vz:0,hp:T.hp,dead:false,off:false,ai:o.ai||'park',kin:false,speed:0,dir:0,police:!!o.police,occ:!!o.occ,roll:0,th:0,st:0,hb:0,stuck:0,rev:0,revSt:1,cruise:rnd(9,15),cell:0,noTurn:0,cargo:o.police?2:0,leave:false,t:0,smoke:0,wreckT:0,isBike:type==='bike',col,id:(window.__vid=(window.__vid||0)+1)};
   if(type==='bike'){const sh=pick(SHIRTS),pn=pick(PANTS),hl=pick([0x222222,0xd02020,0xf2f2f2,0x2e86de]);
-    v.rider=mk([boxG(.14,.55,.2,-.2,1.05,-.15,pn),boxG(.14,.55,.2,.2,1.05,-.15,pn),boxG(.16,.16,.4,-.2,.82,.0,pn),boxG(.16,.16,.4,.2,.82,.0,pn),
-      boxG(.5,.62,.28,0,1.5,-.35,sh),boxG(.12,.1,.6,-.26,1.45,.0,sh),boxG(.12,.1,.6,.26,1.45,.0,sh),boxG(.12,.12,.45,-.26,1.3,.4,sh),boxG(.12,.12,.45,.26,1.3,.4,sh),
-      boxG(.3,.3,.3,0,2.0,-.3,0xe0ac82),boxG(.36,.2,.36,0,2.14,-.3,hl)]);body.add(v.rider)}
+    const limb=(a,b,w,c)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz),hz=Math.hypot(dx,dz);
+      const g=new THREE.BoxGeometry(w,w,l).toNonIndexed();g.rotateX(-Math.atan2(dy,hz));g.rotateY(Math.atan2(dx,dz));g.translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);return paint(g,c)};
+    const tor=new THREE.BoxGeometry(.42,.56,.24).toNonIndexed();tor.rotateX(.35);tor.translate(0,1.42,-.3);paint(tor,sh);
+    const L=[tor,boxG(.26,.26,.26,0,1.82,-.14,0xe0ac82),boxG(.31,.17,.31,0,1.95,-.14,hl)];
+    for(const sx of[-1,1]){
+      L.push(limb([sx*.2,1.1,-.35],[sx*.23,1.0,.12],.15,pn),limb([sx*.23,1.0,.12],[sx*.22,.5,.1],.13,pn),boxG(.14,.1,.26,sx*.22,.45,.18,0x222222),
+        limb([sx*.22,1.58,-.2],[sx*.3,1.4,.2],.11,sh),limb([sx*.3,1.4,.2],[sx*.34,1.27,.6],.1,sh))}
+    v.rider=mk(L);body.add(v.rider)}
   vehicles.push(v);syncVeh(v);return v}
 function syncVeh(v){if(v.rider)v.rider.visible=v.occ&&!v.dead;v.g.position.set(v.x,v.sink||0,v.z);v.g.rotation.set(0,v.h,0,'YXZ');if(v.isBike)v.body.rotation.z=v.roll}
 function dirH(d){return d*Math.PI/2}
