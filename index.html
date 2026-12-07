@@ -166,13 +166,13 @@ body.in-veh #bUse{right:max(10px,env(safe-area-inset-right,0px));bottom:auto;top
 <div id="jb"></div><div id="jk"></div>
 <button class="tb" id="bFire">FUEGO</button>
 <button class="tb" id="bJump">SALTAR</button>
-<button class="tb" id="bUse">ENTRAR</button>
+<button class="tb" id="bUse" style="display:none"></button>
 <button class="tb" id="bRun">CORRER</button>
 
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v12.4</div>
+  <div id="ver">v12.5</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1287,13 +1287,18 @@ function updHUD(dt){
   if(wanted.stars!==lastStars){starsEl.innerHTML=s;lastStars=wanted.stars}
   starsEl.className=wanted.stars>0?'flash':'';
   let h='';
-  if(!player.veh){const v=nearestVeh(5);if(v)h=(isTouch?'ENTRAR':'E')+' · '+(v.isBike?'subir a la moto':v.police?'robar patrulla':v.occ?'robar auto':'subir al auto');
+  if(!player.veh){const v=nearestVeh(5);if(v)h=(isTouch?'':'E · ')+(v.isBike?'subir a la moto':v.police?'robar patrulla':v.occ?'robar auto':'subir al auto');
     else if(inWater(player.x,player.z)&&player.y<0)h='Nadando';else if(player.climbing)h='Trepando…';else if(player.glide)h='Planeando';}
-  else h=(isTouch?'ENTRAR':'E')+' · bajar';
+  else h=(isTouch?'':'E · ')+'bajar';
   hintEl.textContent=h;hintEl.classList.toggle('show',!!h&&!wheelOpen);
   const w=WEAPONS[player.weapon];crossEl.classList.toggle('on',!w.melee&&!player.veh);
   document.body.classList.toggle('in-veh',!!player.veh&&isTouch);document.body.classList.toggle('arrows-on',!!player.veh&&ctlMode==='arrows'&&isTouch);
-  {const u=$('bUse'),k=player.veh?'x':'e';if(u._k!==k){u._k=k;if(k==='x')u.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h9M9 8l4 4-4 4"/><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4"/></svg>';else u.textContent='ENTRAR'}}$('bJump').textContent=player.veh?'FRENO':'SALTAR';
+  {const u=$('bUse'),nv=player.veh?null:nearestVeh(5),k=player.veh?'x':nv?(nv.isBike?'bike':'car'):'none';
+    if(u._k!==k){u._k=k;const A='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+      u.style.display=k==='none'?'none':'';
+      if(k==='x')u.innerHTML=A+'<path d="M4 12h9M9 8l4 4-4 4"/><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4"/></svg>';
+      else if(k==='car')u.innerHTML=A+'<path d="M3 15v-3l2-5h14l2 5v3"/><path d="M3 12h18"/><rect x="2.5" y="15" width="19" height="3" rx="1"/><circle cx="7" cy="18" r="1.6" fill="#fff"/><circle cx="17" cy="18" r="1.6" fill="#fff"/></svg>';
+      else if(k==='bike')u.innerHTML=A+'<circle cx="5.5" cy="16.5" r="3.2"/><circle cx="18.5" cy="16.5" r="3.2"/><path d="M5.5 16.5l4-6h5l4 6M9.5 10.5l-1-3h-2M14.5 10.5l1.5-3h2.5"/></svg>'}}$('bJump').textContent=player.veh?'FRENO':'SALTAR';
 }
 function worldUpdate(dt){
   gameTime+=dt;updExtra(dt);
