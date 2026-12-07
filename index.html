@@ -77,6 +77,7 @@ body.touch .tb{display:flex}
 .zb:active{background:var(--accent)}
 #jb{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid var(--line);background:rgba(255,255,255,.06);display:none;pointer-events:none;z-index:14}
 #jk{position:fixed;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.35);display:none;pointer-events:none;z-index:14}
+#ver{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));font:600 13px/1 system-ui,sans-serif;color:#fff;opacity:.6;letter-spacing:.5px;pointer-events:none}
 #gear{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--glass);color:#fff;font-size:26px;line-height:1;padding:0;cursor:pointer;z-index:2}
 #ctlm{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);padding:16px}
 #ctlm.show{display:flex}
@@ -168,8 +169,10 @@ body.in-veh #bUse{right:max(10px,env(safe-area-inset-right,0px));bottom:auto;top
 <button class="tb" id="bUse">ENTRAR</button>
 <button class="tb" id="bRun">CORRER</button>
 
+<!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
+  <div id="ver">v12.1</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
