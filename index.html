@@ -201,7 +201,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v13.7</div>
+  <div id="ver">v13.8</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1480,16 +1480,23 @@ function buildShop(g0){
   for(const y of[.2,.85,1.5,2.15]){T.push(boxG(9.5,.05,1.1,fc,g0+y,fz,0xe8eef0));
     for(let x=fc-4.6;x<fc-1.4;x+=.3)for(const dz of[-.25,.2]){T.push(boxG(.17,.36,.17,x,g0+y+.21,fz+dz,0x6b3a12),boxG(.07,.16,.07,x,g0+y+.47,fz+dz,0x5a2f0e),boxG(.09,.04,.09,x,g0+y+.57,fz+dz,0xd4af37))}
     for(let x=fc-1.1;x<fc+4.6;x+=.28)for(const dz of[-.25,.2])T.push(boxG(.2,.34,.2,x,g0+y+.2,fz+dz,pick(K)))}
+  const cx0=sx-5;
   // estantes de botanas
   for(const gz of[5.6,8.2]){const cx=sx-5;
     T.push(boxG(.08,1.9,.9,cx-3.5,g0+.95,sz+gz,0x8d8a82),boxG(.08,1.9,.9,cx+3.5,g0+.95,sz+gz,0x8d8a82),boxG(7,1.9,.06,cx,g0+.95,sz+gz,0xa7a49b));
     for(const y of[.3,.75,1.2,1.65]){T.push(boxG(6.9,.05,.9,cx,g0+y,sz+gz,0xd6d3c8));
-      for(let x=cx-3.3;x<cx+3.3;x+=.34)for(const dz of[-.24,.24])T.push(boxG(.28,.36,.2,x,g0+y+.2,sz+gz+dz,pick(K)))}
+      for(let x=cx-3.3;x<cx+3.3;x+=.34)for(const dz of[-.24,.24]){if(gz===8.2&&y===1.65&&x<cx-1.6)continue;T.push(boxG(.28,.36,.2,x,g0+y+.2,sz+gz+dz,pick(K)))}}
     addCol(cx-3.5,cx+3.5,sz+gz-.5,sz+gz+.5,1.9)}
   // lamparas de techo (emisivas)
   {const L=[];for(const x of[-6,0,6])for(const z of[3.5,8.5])L.push(boxG(3.4,.06,.6,sx+x,g0+4.78,sz+z,0xfffbe0));
    scene.add(new THREE.Mesh(mergeGeos(L),new THREE.MeshBasicMaterial({vertexColors:true})))}
   scene.add(mk(T));
+  { // galletas dibujadas por el jugador (caja con textura)
+    const ld=u=>{const t=new THREE.TextureLoader().load(u);return new THREE.MeshLambertMaterial({map:t})};
+    const mf=ld('data:image/png;base64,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'),ms_=ld('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAACIBAMAAAB0G/REAAAAGFBMVEX/rgL/qgH/qgD9qgPimAZxTAYRDAIAAAAHVLJTAAABXElEQVR4XrVVQU7EMBBzZntlO9l+gAN3Fmm/wBt4NnyAqj+gK3FDNKuAgMQTNQ2C3DpKPPbYady994pkdW+jeu9+ah2e++nk9bvWKc6HtNYBCDj7cT+d1ONliIW4wvkw7ifg4avwuQ8BMqQ9sYO4rACV/BvYUsiUuC1HdMr7UBetYsyGevUIICHrqr/CyInPENAMxd3WxIWn1R1GS6mLMarSNoJmRsUCU7egSxvTULLBtJ3bQDETsSvuEgdEq1Bo55EHJk6MYAW0RYy4mtksziY5UFPHSUYhyZY6JVfIhcdCPnimBnTmmb63esviSheZMDeZXY/Df+ygC7WFaf3IH8h30mdyXzfcl2PjgByE0sDyw5HbOi7wC+Qg+S9oMTM1GGZH4VmrMK07t1O6L75g9pBZNxWIWffbX9P1JLuoJX1vw101lvEBvk5gPzBW47AUf0p9KkYhw01CZFBcAODRQafOC8nzAAAAAElFTkSuQmCC'),mt=new THREE.MeshLambertMaterial({color:0xffaa00});
+    const geo=new THREE.BoxGeometry(.3,.4,.18),mats=[ms_,ms_,mt,mt,mf,mf];
+    for(let x=cx0-3.3;x<cx0-1.6;x+=.34)for(const dz of[-.24,.24]){const m=new THREE.Mesh(geo,mats);m.position.set(x,g0+1.65+.05+.2,sz+8.2+dz);scene.add(m)}
+  }
   const pl=new THREE.PointLight(0xfff4d6,.7,22,1.4);pl.position.set(sx,g0+4.2,sz+6);scene.add(pl);
   // vidrios y puerta corrediza
   const gl=(w,h,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.05),SHOPGLASS);m.position.set(x,y,z);m.renderOrder=3;scene.add(m);return m};
@@ -1511,9 +1518,9 @@ function updShop(dt){
     if(inShop(player.x,player.z))cashier.face+=wrapA(Math.atan2(player.x-cashier.x,player.z-cashier.z)-cashier.face)*Math.min(1,3*dt);
     poseHuman(cashier.h,cashier.x,cashier.y,cashier.z,cashier.face,0,0,false,false,0,false,false,false)}}
 function inShop(x,z){return x>SX-10.5&&x<SX+10.5&&z>SZ+.3&&z<SZ+11.7}
-const SHOP_ITEMS={beer:{n:'Cerveza',p:10},soda:{n:'Refresco',p:3},chips:{n:'Botana',p:5},candy:{n:'Dulce',p:2}};
-const ZONE_ITEMS={fridge:['beer','soda'],snack:['chips','candy']};
-const basket={beer:0,soda:0,chips:0,candy:0};
+const SHOP_ITEMS={beer:{n:'Cerveza',p:10},soda:{n:'Refresco',p:3},chips:{n:'Botana',p:5},candy:{n:'Dulce',p:2},cookies:{n:'Galletas',p:2}};
+const ZONE_ITEMS={fridge:['beer','soda'],snack:['cookies','chips','candy']};
+const basket={beer:0,soda:0,chips:0,candy:0,cookies:0};
 function basketTotal(){let t=0;for(const k in basket)t+=basket[k]*SHOP_ITEMS[k].p;return t}
 function openShop(z){
   dlg.on=true;dlg.phase='shop';document.body.classList.add('talking');input.use=false;
@@ -1535,7 +1542,7 @@ function payBasket(){
   if(t===0){note('No llevas nada. Agarra algo de los estantes o la refrigeradora');return}
   if(player.money<t){note('No te alcanza el dinero ($'+t+')');return}
   player.money-=t;ms.beers+=basket.beer;
-  const heal=basket.soda*15+basket.chips*10+basket.candy*5;if(heal)player.hp=Math.min(100,player.hp+heal);
+  const heal=basket.soda*15+basket.chips*10+basket.candy*5+basket.cookies*8;if(heal)player.hp=Math.min(100,player.hp+heal);
   for(const k in basket)basket[k]=0;msSave();
   if(ms.stage===3&&ms.beers>=3){ms.stage=4;msSave();note('Pagaste $'+t+'. Llévale las cervezas a Don Chepe')}
   else if(ms.stage===3)note('Pagaste $'+t+' · todavía te faltan '+(3-ms.beers)+' cervezas');
