@@ -136,7 +136,7 @@ body.in-veh #bUse{right:max(10px,env(safe-area-inset-right,0px));bottom:auto;top
 #dlg .who{font:700 12px var(--font);letter-spacing:2px;color:#ffd23f;margin-bottom:4px}
 #dlg .tx{font-size:18px;line-height:1.35}
 #dlg .nx{font-size:11px;opacity:.5;text-align:right;margin-top:4px}
-#mcard,#story{position:fixed;inset:0;z-index:31;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
+#mcard,#story,#shopui{position:fixed;inset:0;z-index:31;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
 .mbox{width:min(90vw,440px);background:#0d1117;border:2px solid var(--line);border-radius:16px;padding:18px 20px;color:#fff;max-height:86vh;overflow:auto}
 .mbox h3{margin:0 0 2px;font-size:12px;letter-spacing:3px;color:#ffd23f}
 .mbox h2{margin:0 0 8px;font-size:24px}
@@ -144,6 +144,9 @@ body.in-veh #bUse{right:max(10px,env(safe-area-inset-right,0px));bottom:auto;top
 .mbox .row{display:flex;gap:10px;margin-top:12px}
 .mbox button{flex:1;padding:12px;border-radius:10px;border:2px solid var(--line);background:#1d2733;color:#fff;font:700 14px var(--font);letter-spacing:1px}
 .mbox button.ok{background:var(--accent)}
+#shopui .shr{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:17px}
+#shopui .qq{display:flex;align-items:center;gap:12px}#shopui .qq b{min-width:22px;text-align:center;font-size:20px}
+#shopui button.q{flex:none;width:44px;padding:8px 0;font-size:20px}
 body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talking #jb,body.talking #jk,body.talking #hint{display:none!important}
 </style>
 
@@ -168,6 +171,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="note"></div>
 <div id="dlg"><div class="who" id="dlgW"></div><div class="tx" id="dlgT"></div><div class="nx">toca para continuar ▸</div></div>
 <div id="mcard"><div class="mbox"><h3>NUEVA MISIÓN</h3><h2>Tres cervezas</h2><p>Don Chepe está seco. Ve a la tienda, compra 3 cervezas y llévaselas. Te lo va a pagar.</p><div class="row"><button id="mNo">AHORA NO</button><button class="ok" id="mYes">ACEPTAR</button></div></div></div>
+<div id="shopui"><div class="mbox"><h3>TIENDA 24H</h3><h2 id="shT">REFRIGERADORA</h2><div id="shRows"></div><div class="row"><button id="shNo">CERRAR</button><button class="ok" id="shAdd">AGREGAR</button></div></div></div>
 <div id="story"><div class="mbox"><h3 id="stK"></h3><h2 id="stH"></h2><div id="stB"></div><div class="row"><button class="ok" id="stOk">CONTINUAR</button></div></div></div>
 <div id="mpbar"></div>
 
@@ -197,7 +201,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v13.6</div>
+  <div id="ver">v13.7</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1325,7 +1329,7 @@ function updHUD(dt){
   if(wanted.stars!==lastStars){starsEl.innerHTML=s;lastStars=wanted.stars}
   starsEl.className=wanted.stars>0?'flash':'';
   let h='';
-  if(!player.veh){const ma=mAct(),v=ma?null:nearestVeh(5);if(ma)h=(isTouch?'':'E · ')+(ma==='talk'?'hablar con el hombre':'comprar 3 cervezas ($30)');else if(v)h=(isTouch?'':'E · ')+(v.isBike?'subir a la moto':v.police?'robar patrulla':v.occ?'robar auto':'subir al auto');
+  if(!player.veh){const ma=mAct(),v=ma?null:nearestVeh(5);if(ma)h=(isTouch?'':'E · ')+(({talk:'hablar con el hombre',pay:'pagar en caja ($'+basketTotal()+')',fridge:'abrir la refrigeradora',snack:'ver las botanas'})[ma]);else if(v)h=(isTouch?'':'E · ')+(v.isBike?'subir a la moto':v.police?'robar patrulla':v.occ?'robar auto':'subir al auto');
     else if(inWater(player.x,player.z)&&player.y<0)h='Nadando';else if(player.climbing)h='Trepando…';else if(player.glide)h='Planeando';}
   else h=(isTouch?'':'E · ')+'bajar';
   hintEl.textContent=h;hintEl.classList.toggle('show',!!h&&!wheelOpen);
@@ -1337,7 +1341,9 @@ function updHUD(dt){
       if(k==='x')u.innerHTML=A+'<path d="M4 12h9M9 8l4 4-4 4"/><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4"/></svg>';
       else if(k==='car')u.innerHTML=A+'<path d="M3 15v-3l2-5h14l2 5v3"/><path d="M3 12h18"/><rect x="2.5" y="15" width="19" height="3" rx="1"/><circle cx="7" cy="18" r="1.6" fill="#fff"/><circle cx="17" cy="18" r="1.6" fill="#fff"/></svg>';
       else if(k==='talk')u.innerHTML=A+'<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg>';
-      else if(k==='shop')u.innerHTML=A+'<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 016 0"/></svg>';
+      else if(k==='snack')u.innerHTML=A+'<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 016 0"/></svg>';
+      else if(k==='fridge')u.innerHTML=A+'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 11h12M9 6v2M9 14v3"/></svg>';
+      else if(k==='pay')u.innerHTML=A+'<circle cx="12" cy="12" r="8"/><path d="M14.5 9.2c-.6-.8-1.5-1.1-2.5-1.1-1.4 0-2.4.7-2.4 1.8 0 2.6 5 1.2 5 3.9 0 1.1-1 1.9-2.6 1.9-1.1 0-2.1-.4-2.7-1.2M12 6.5v11"/></svg>';
       else if(k==='bike')u.innerHTML=A+'<circle cx="5.5" cy="16.5" r="3.2"/><circle cx="18.5" cy="16.5" r="3.2"/><path d="M5.5 16.5l4-6h5l4 6M9.5 10.5l-1-3h-2M14.5 10.5l1.5-3h2.5"/></svg>'}}$('bJump').textContent=player.veh?'FRENO':'SALTAR';
 }
 function worldUpdate(dt){
@@ -1442,15 +1448,98 @@ function updDayNight(dt){
 
 /* ============ MISIONES ============ */
 const HX=(HOUSE_B[0]+.5-N/2)*P,HZ=(HOUSE_B[1]+.5-N/2)*P,SX=(SHOP_B[0]+.5-N/2)*P,SZ=(SHOP_B[1]+.5-N/2)*P;
-const SHOP_DOOR={x:SX,z:SZ-2.6},NPC_AT={x:HX+3.5,z:HZ-1.2};
-const ms={stage:0,asked:false,intro:false,met:false};
-try{const q=JSON.parse(localStorage.getItem('ca:ms')||'null');if(q&&typeof q.stage==='number'){ms.stage=q.stage;ms.asked=!!q.asked;ms.intro=!!q.intro;ms.met=!!q.met}}catch(e){}
+const SHOP_DOOR={x:SX+6,z:SZ-2.6},NPC_AT={x:HX+3.5,z:HZ-1.2};
+const ms={stage:0,asked:false,intro:false,met:false,beers:0};
+try{const q=JSON.parse(localStorage.getItem('ca:ms')||'null');if(q&&typeof q.stage==='number'){ms.stage=q.stage;ms.asked=!!q.asked;ms.intro=!!q.intro;ms.met=!!q.met;ms.beers=q.beers||(q.stage===4?3:0)}}catch(e){}
 $('msReset').addEventListener('click',e=>{if(!confirm('¿Reiniciar las misiones desde el principio?'))return;Object.assign(ms,{stage:0,asked:false,intro:false,met:false});msSave();e.target.textContent='MISIONES REINICIADAS ✓'});
 function msSave(){try{localStorage.setItem('ca:ms',JSON.stringify(ms))}catch(e){}}
 let npc=null,starter=null;
 const noteEl=$('note');let noteT=0;
 function note(t){noteEl.textContent=t;noteEl.classList.add('show');clearTimeout(noteT);noteT=setTimeout(()=>noteEl.classList.remove('show'),2800)}
 const bcn=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,150,14,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide,fog:false}));bcn.visible=false;bcn.frustumCulled=false;scene.add(bcn);
+const SHOPGLASS=new THREE.MeshLambertMaterial({color:0x9fd4ea,transparent:true,opacity:.28,depthWrite:false});
+const shopDoor={l:null,r:null,k:0};let cashier=null;
+function signMesh(txt,w,h,x,y,z,bg){const c=document.createElement('canvas');c.width=256;c.height=Math.round(256*h/w);const q=c.getContext('2d');q.fillStyle=bg;q.fillRect(0,0,c.width,c.height);q.fillStyle='#fff';q.font='700 '+Math.round(c.height*.52)+'px sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(txt,c.width/2,c.height/2+2);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=Math.PI;scene.add(m);return m}
+function buildShop(g0){
+  const sx=SX,sz=SZ,T=[],W=0xe9e3cf,K=[0xe8453c,0xf2c230,0x3b82f6,0x2fbf71,0xff8a3d,0xb855e8,0xf06292];
+  T.push(boxG(34,.05,18,sx,.2,sz-9,0x4c5057));for(let k=-12;k<=12;k+=6)T.push(boxG(.2,.02,5,sx+k,.24,sz-7,0xe8e8e8));
+  // cascaron: frente con puerta, paredes, techo
+  T.push(boxG(15.8,.9,.4,sx-3.1,g0+.45,sz+.2,W),boxG(15.8,1.1,.4,sx-3.1,g0+4.45,sz+.2,W),boxG(3.8,5,.4,sx+9.1,g0+2.5,sz+.2,W),boxG(2.4,1.9,.4,sx+6,g0+4.05,sz+.2,W));
+  for(const k of[-10.8,-5.5,-.6,4.4])T.push(boxG(.22,3,.46,sx+k,g0+2.4,sz+.2,0x7a7f86));
+  T.push(boxG(22,5,.4,sx,g0+2.5,sz+11.8,W),boxG(.4,5,12,sx-10.8,g0+2.5,sz+6,W),boxG(.4,5,12,sx+10.8,g0+2.5,sz+6,W));
+  T.push(boxG(22,.3,12,sx,g0+4.95,sz+6,0xf4f1e6),boxG(22.6,.4,12.6,sx,g0+5.3,sz+6,0x8d2d2d),boxG(18,.25,2.6,sx,g0+3.7,sz-1.2,0xd03030));
+  for(const k of[-8.5,8.5])T.push(boxG(.3,3.5,.3,sx+k,g0+1.75,sz-2.3,0x777777));
+  T.push(boxG(22,.02,12,sx,g0,sz+6,0xd9d6c8),boxG(2.8,.03,1.5,sx+6,g0+.01,sz+1,0x8d2d2d));
+  // mostrador
+  T.push(boxG(5.2,1.05,1,sx+6.2,g0+.52,sz+3.6,0x6a4a34),boxG(5.4,.08,1.2,sx+6.2,g0+1.09,sz+3.6,0xb89a74),boxG(.5,.35,.4,sx+4.7,g0+1.3,sz+3.6,0x222222),boxG(.45,.28,.05,sx+4.7,g0+1.5,sz+3.38,0x3aa0ff));
+  // refrigeradora (huecos para verse por dentro)
+  const fc=sx+5.25,fz=sz+10.95;
+  T.push(boxG(9.7,2.7,.12,fc,g0+1.35,sz+11.5,0xaab4ba),boxG(.12,2.7,1.3,fc-4.9,g0+1.35,fz,0xcfd8dc),boxG(.12,2.7,1.3,fc+4.9,g0+1.35,fz,0xcfd8dc),boxG(9.7,.2,1.3,fc,g0+2.7,fz,0xcfd8dc));
+  for(let k=0;k<5;k++)T.push(boxG(.07,2.4,.08,fc-4.7+k*2.35,g0+1.55,sz+10.28,0xcfd8dc));
+  for(const y of[.2,.85,1.5,2.15]){T.push(boxG(9.5,.05,1.1,fc,g0+y,fz,0xe8eef0));
+    for(let x=fc-4.6;x<fc-1.4;x+=.3)for(const dz of[-.25,.2]){T.push(boxG(.17,.36,.17,x,g0+y+.21,fz+dz,0x6b3a12),boxG(.07,.16,.07,x,g0+y+.47,fz+dz,0x5a2f0e),boxG(.09,.04,.09,x,g0+y+.57,fz+dz,0xd4af37))}
+    for(let x=fc-1.1;x<fc+4.6;x+=.28)for(const dz of[-.25,.2])T.push(boxG(.2,.34,.2,x,g0+y+.2,fz+dz,pick(K)))}
+  // estantes de botanas
+  for(const gz of[5.6,8.2]){const cx=sx-5;
+    T.push(boxG(.08,1.9,.9,cx-3.5,g0+.95,sz+gz,0x8d8a82),boxG(.08,1.9,.9,cx+3.5,g0+.95,sz+gz,0x8d8a82),boxG(7,1.9,.06,cx,g0+.95,sz+gz,0xa7a49b));
+    for(const y of[.3,.75,1.2,1.65]){T.push(boxG(6.9,.05,.9,cx,g0+y,sz+gz,0xd6d3c8));
+      for(let x=cx-3.3;x<cx+3.3;x+=.34)for(const dz of[-.24,.24])T.push(boxG(.28,.36,.2,x,g0+y+.2,sz+gz+dz,pick(K)))}
+    addCol(cx-3.5,cx+3.5,sz+gz-.5,sz+gz+.5,1.9)}
+  // lamparas de techo (emisivas)
+  {const L=[];for(const x of[-6,0,6])for(const z of[3.5,8.5])L.push(boxG(3.4,.06,.6,sx+x,g0+4.78,sz+z,0xfffbe0));
+   scene.add(new THREE.Mesh(mergeGeos(L),new THREE.MeshBasicMaterial({vertexColors:true})))}
+  scene.add(mk(T));
+  const pl=new THREE.PointLight(0xfff4d6,.7,22,1.4);pl.position.set(sx,g0+4.2,sz+6);scene.add(pl);
+  // vidrios y puerta corrediza
+  const gl=(w,h,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.05),SHOPGLASS);m.position.set(x,y,z);m.renderOrder=3;scene.add(m);return m};
+  gl(15.8,3,sx-3.1,g0+2.4,sz+.2);gl(9.5,2.4,fc,g0+1.55,sz+10.28);
+  shopDoor.l=gl(1.2,3.1,sx+5.4,g0+1.65,sz+.52);shopDoor.r=gl(1.2,3.1,sx+6.6,g0+1.65,sz+.52);
+  // letreros
+  signMesh('TIENDA 24H',9,2.25,sx,g0+4.5,sz-.2,'#b92d2d');signMesh('BOTANAS',3.6,.8,sx-5,g0+3.4,sz+7,'#e08a1e');signMesh('REFRIGERADORA · CERVEZAS',7.5,.8,fc,g0+3.65,sz+11.3,'#2563a8');signMesh('CAJA',2,.7,sx+6.2,g0+3.3,sz+3.5,'#b92d2d');
+  // colisiones
+  addCol(sx-11,sx+4.8,sz,sz+.4,5.2);addCol(sx+7.2,sx+11,sz,sz+.4,5.2);addCol(sx-11,sx+11,sz+11.6,sz+12,5.2);addCol(sx-11,sx-10.6,sz,sz+12,5.2);addCol(sx+10.6,sx+11,sz,sz+12,5.2);
+  addCol(sx+3.6,sx+8.8,sz+3.1,sz+4.1,1.1);addCol(sx+.4,sx+10.1,sz+10.3,sz+11.7,2.7);
+  // cajera
+  const ch=buildHuman({skin:0xe0ac82,shirt:0xc0392b,pants:0x2d2d2d,hair:0x2b2118});cashier={h:ch,x:sx+6.2,z:sz+5,y:.18,face:Math.PI};addCol(sx+5.8,sx+6.6,sz+4.6,sz+5.4,2)}
+function updShop(dt){
+  if(!shopDoor.l)return;
+  const near=Math.hypot(player.x-(SX+6),player.z-(SZ+.5))<5.5;
+  shopDoor.k+=((near?1:0)-shopDoor.k)*Math.min(1,6*dt);
+  shopDoor.l.position.x=SX+5.4-1.25*shopDoor.k;shopDoor.r.position.x=SX+6.6+1.25*shopDoor.k;
+  if(cashier&&Math.hypot(cashier.x-player.x,cashier.z-player.z)<120){
+    if(inShop(player.x,player.z))cashier.face+=wrapA(Math.atan2(player.x-cashier.x,player.z-cashier.z)-cashier.face)*Math.min(1,3*dt);
+    poseHuman(cashier.h,cashier.x,cashier.y,cashier.z,cashier.face,0,0,false,false,0,false,false,false)}}
+function inShop(x,z){return x>SX-10.5&&x<SX+10.5&&z>SZ+.3&&z<SZ+11.7}
+const SHOP_ITEMS={beer:{n:'Cerveza',p:10},soda:{n:'Refresco',p:3},chips:{n:'Botana',p:5},candy:{n:'Dulce',p:2}};
+const ZONE_ITEMS={fridge:['beer','soda'],snack:['chips','candy']};
+const basket={beer:0,soda:0,chips:0,candy:0};
+function basketTotal(){let t=0;for(const k in basket)t+=basket[k]*SHOP_ITEMS[k].p;return t}
+function openShop(z){
+  dlg.on=true;dlg.phase='shop';document.body.classList.add('talking');input.use=false;
+  $('shT').textContent=z==='fridge'?'REFRIGERADORA':'BOTANAS Y DULCES';
+  const rows=$('shRows');rows.innerHTML='';
+  for(const id of ZONE_ITEMS[z]){const it=SHOP_ITEMS[id],r=document.createElement('div');r.className='shr';r.dataset.id=id;
+    r.innerHTML='<span>'+it.n+' · $'+it.p+'</span><span class="qq"><button class="q" data-d="-1">−</button><b>'+basket[id]+'</b><button class="q" data-d="1">+</button></span>';rows.appendChild(r)}
+  $('shopui').style.display='flex'}
+function closeShop(){$('shopui').style.display='none';dlg.on=false;dlg.phase='';document.body.classList.remove('talking');input.use=false;input.jump=false}
+$('shRows').addEventListener('click',e=>{const b=e.target.closest('.q');if(!b)return;const n=b.parentNode.querySelector('b');n.textContent=Math.max(0,Math.min(9,(+n.textContent)+(+b.dataset.d)))});
+$('shNo').addEventListener('click',closeShop);
+$('shAdd').addEventListener('click',()=>{
+  for(const r of $('shRows').children)basket[r.dataset.id]=+r.querySelector('b').textContent;
+  closeShop();const t=basketTotal();
+  note(t>0?'En la canasta: $'+t+' · llévalo a la caja':'Canasta vacía');
+  if(basket.beer>=3&&ms.stage===3)setTimeout(()=>note('Ya tienes las cervezas · ve a la caja y paga'),2900)});
+function payBasket(){
+  const t=basketTotal();
+  if(t===0){note('No llevas nada. Agarra algo de los estantes o la refrigeradora');return}
+  if(player.money<t){note('No te alcanza el dinero ($'+t+')');return}
+  player.money-=t;ms.beers+=basket.beer;
+  const heal=basket.soda*15+basket.chips*10+basket.candy*5;if(heal)player.hp=Math.min(100,player.hp+heal);
+  for(const k in basket)basket[k]=0;msSave();
+  if(ms.stage===3&&ms.beers>=3){ms.stage=4;msSave();note('Pagaste $'+t+'. Llévale las cervezas a Don Chepe')}
+  else if(ms.stage===3)note('Pagaste $'+t+' · todavía te faltan '+(3-ms.beers)+' cervezas');
+  else note('Pagaste $'+t+'. ¡Gracias por su compra!')}
 function buildMission(){
   const L=[],hx=HX,hz=HZ,g0=.18;
   L.push(boxG(46,.05,40,hx,.2,hz-4,0x7a6a55));
@@ -1465,15 +1554,7 @@ function buildMission(){
   L.push(boxG(.5,5,.5,hx-12,g0+2.5,hz-8,0x4a3a2d),boxG(2.8,.25,.25,hx-10.8,g0+4.2,hz-8,0x4a3a2d),boxG(.25,1.6,.25,hx-13,g0+4.6,hz-8,0x4a3a2d));
   scene.add(mk(L));
   addCol(hx-8,hx+8,hz+3,hz+13,4.6);addCol(hx+8.55,hx+9.45,hz-1.45,hz-.55,1.2);addCol(hx-10.3,hx-7.7,hz-4.5,hz-3.5,1.1);
-  // tienda
-  const sx=SX,sz=SZ,T=[];
-  T.push(boxG(34,.05,18,sx,.2,sz-9,0x4c5057));for(let k=-12;k<=12;k+=6)T.push(boxG(.2,.02,5,sx+k,.24,sz-7,0xe8e8e8));
-  T.push(boxG(22,5,12,sx,g0+2.5,sz+6,0xe9e3cf),boxG(22.6,.4,12.6,sx,g0+5.2,sz+6,0x8d2d2d),boxG(14,.25,2.6,sx-1,g0+3.7,sz-1.2,0xd03030));
-  T.push(boxG(12,2.6,.15,sx-3,g0+1.7,sz-.06,0x5f8fb0),boxG(1.8,2.6,.2,sx+6,g0+1.4,sz-.08,0x2a3b4d));
-  for(const k of[-8,-1])T.push(boxG(.3,3.4,.3,sx+k,g0+1.7,sz-2.3,0x777777));
-  scene.add(mk(T));addCol(sx-11,sx+11,sz,sz+12,5.2);
-  {const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='#b92d2d';x.fillRect(0,0,256,64);x.fillStyle='#fff';x.font='700 38px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('TIENDA 24H',128,34);
-   const sg=new THREE.Mesh(new THREE.PlaneGeometry(9,2.25),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));sg.position.set(sx-1,g0+4.5,sz-.15);sg.rotation.y=Math.PI;scene.add(sg)}
+  buildShop(g0);
   // Don Chepe
   const h=buildHuman({skin:0xc68a62,shirt:0x7b6b4f,pants:0x3a3a3a,hair:0x8a8a8a});
   const bt=new THREE.Group();bt.add(new THREE.Mesh(new THREE.BoxGeometry(.1,.22,.1),new THREE.MeshLambertMaterial({color:0x6b3a12})),(()=>{const n=new THREE.Mesh(new THREE.BoxGeometry(.05,.12,.05),new THREE.MeshLambertMaterial({color:0x6b3a12}));n.position.set(0,.17,0);return n})());
@@ -1577,20 +1658,22 @@ function missionStart(){preloadVoices();
 function mAct(){
   if(!npc||player.veh||dlg.on||player.dead||esc.on)return null;
   if(((ms.stage===1&&ms.met)||ms.stage===4)&&Math.hypot(player.x-npc.x,player.z-npc.z)<3.8&&Math.abs(player.y-npc.y)<2)return 'talk';
-  if(ms.stage===3&&Math.hypot(player.x-SHOP_DOOR.x,player.z-SHOP_DOOR.z)<5.5)return 'shop';
+  if(inShop(player.x,player.z)){const x=player.x-SX,z=player.z-SZ;
+    if(Math.hypot(x-6.2,z-2.4)<2.7)return 'pay';
+    if(x>.2&&x<10.4&&z>8.2&&z<10.3)return 'fridge';
+    if(x>-9.6&&x<-1&&z>3.4&&z<10.6)return 'snack'}
   return null}
 function mDo(a){
   if(a==='talk'){
     if(ms.stage===1)dlgStart(ms.asked?D1b:D1,showCard);
-    else if(ms.stage===4)dlgStart(D2,()=>{player.money+=250;ms.stage=5;msSave();showBanner('MISIÓN COMPLETADA',2200);
+    else if(ms.stage===4)dlgStart(D2,()=>{ms.beers=Math.max(0,ms.beers-3);player.money+=250;ms.stage=5;msSave();showBanner('MISIÓN COMPLETADA',2200);
       setTimeout(()=>showStory('CAPÍTULO 1 · COMPLETADO','Un favor es un favor',['Don Chepe fue obrero de la construcción. Perdió el trabajo, luego la casa, y ahora solo le queda un techo que se cae.','Te dijo algo que no vas a olvidar: en esta ciudad, quien sabe hacer favores nunca se queda sin trabajo.','Ganaste $250 y un nombre en la calle. Mañana habrá alguien más que necesite ayuda.']),2400)})}
-  else if(a==='shop'){
-    if(player.money<30){note('No te alcanza el dinero ($30)');return}
-    player.money-=30;ms.stage=4;msSave();note('Compraste 3 cervezas · -$30. Llévaselas a Don Chepe')}}
+  else if(a==='pay')payBasket();
+  else openShop(a)}
 function msTarget(){
   if(ms.stage===0)return starter?{x:starter.x,z:starter.z}:null;
   if(ms.stage===1||ms.stage===4)return NPC_AT;
-  if(ms.stage===3)return SHOP_DOOR;
+  if(ms.stage===3){if(inShop(player.x,player.z))return(ms.beers+basket.beer)<3?{x:SX+5.25,z:SZ+9.3}:{x:SX+6.2,z:SZ+2.4};return SHOP_DOOR}
   return null}
 let objT=0;
 function updMission(dt){
@@ -1607,10 +1690,11 @@ function updMission(dt){
       let tx='';
       if(ms.stage===0)tx='Sube al carro rojo que tienes al lado';
       else if(ms.stage===1)tx=d<30?(ms.met?'Baja del carro y habla con el hombre de la botella':'Baja del carro y párate en el rayo amarillo'):(ms.asked?'Vuelve con el hombre de la casa abandonada · ':'Ve a la casa abandonada · ')+d+' m';
-      else if(ms.stage===3)tx='Compra 3 cervezas en la tienda · '+d+' m';
+      else if(ms.stage===3)tx=!inShop(player.x,player.z)?'Entra a la tienda · '+d+' m':((ms.beers+basket.beer)<3?'Ve a la refrigeradora y toma 3 cervezas':'Llévalas a la caja y paga');
       else if(ms.stage===4)tx=d<30?'Baja del carro y dale las cervezas a Don Chepe':'Llévale las cervezas a Don Chepe · '+d+' m';
       $('objT').textContent=tx;ob.style.display='block'}}
   // Don Chepe: tranquilo, toma de su botella
+  updShop(dt);
   npc.t+=dt;const ph=npc.t%7,sip=ph>5?Math.sin((ph-5)/2*Math.PI):0;
   if(!dlg.on||dlg.phase==='story'||dlg.phase==='card')npc.face+=wrapA(Math.PI-npc.face)*Math.min(1,2*dt);
   if(Math.hypot(npc.x-player.x,npc.z-player.z)<160){
