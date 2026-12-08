@@ -201,7 +201,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v13.10</div>
+  <div id="ver">v14</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -609,6 +609,42 @@ function updSiren(near){
     const on=wanted.stars>0&&near<260,ph=(gameTime*1.6)%1,fr=on?(650+450*(ph<.5?ph*2:2-ph*2)):650;
     sirenO.frequency.setTargetAtTime(fr,AC.currentTime,.03);
     sirenG.gain.setTargetAtTime(on?clamp(1-near/260,.08,1)*.09:0,AC.currentTime,.12);
+  }catch(e){}
+}
+
+/* ============ SONIDOS: PASOS Y MOTORES ============ */
+let engO=null,engO2=null,engF=null,engG=null,engBike=null,stepT=0,trfO=null,trfG=null,trfF=null;
+function updSounds(dt){
+  if(!AC||AC.state!=='running')return;
+  try{
+    const now=AC.currentTime;
+    if(!engO){
+      engO=AC.createOscillator();engO2=AC.createOscillator();engF=AC.createBiquadFilter();engG=AC.createGain();
+      engO.type='sawtooth';engO2.type='square';engF.type='lowpass';engF.frequency.value=600;engG.gain.value=0;
+      const g2=AC.createGain();g2.gain.value=.5;engO.connect(engF);engO2.connect(g2);g2.connect(engF);engF.connect(engG);engG.connect(AC.destination);engO.start();engO2.start();
+      trfO=AC.createOscillator();trfO.type='sawtooth';trfF=AC.createBiquadFilter();trfF.type='lowpass';trfF.frequency.value=260;trfG=AC.createGain();trfG.gain.value=0;
+      trfO.connect(trfF);trfF.connect(trfG);trfG.connect(AC.destination);trfO.start()}
+    const v=player.veh;
+    if(v&&!player.dead&&!v.dead){
+      const bike=v.T===VT.bike,r=clamp(Math.abs(v.speed)/v.T.vmax,0,1.1),th=v.th>0?1:0;
+      // marchas simuladas: la frecuencia sube y baja con cada cambio
+      const gear=Math.min(4,Math.floor(r*5)),gp=r*5-gear,gf=bike?.8+gp*.9:.6+gp*.8;
+      const f=(bike?62:42)*(1+gf*1.5+r*(bike?2.4:1.6));
+      engO.type=bike?'square':'sawtooth';
+      engO.frequency.setTargetAtTime(f,now,.05);engO2.frequency.setTargetAtTime(f*(bike?2.01:.5),now,.05);
+      engF.frequency.setTargetAtTime((bike?900:420)+r*(bike?1800:900)+th*300,now,.08);
+      engG.gain.setTargetAtTime(.03+r*.045+th*.025,now,.1);
+    }else engG.gain.setTargetAtTime(0,now,.15);
+    // trafico cercano: zumbido grave segun el carro mas cercano que se mueve
+    let nd=1e9,ns=0;for(const w of vehicles){if(w===v||w.dead||w.off||!w.g.visible)continue;const d=Math.hypot(w.x-player.x,w.z-player.z);if(d<nd&&Math.abs(w.speed)>2){nd=d;ns=w.speed}}
+    trfO.frequency.setTargetAtTime(38+Math.abs(ns)*2.2,now,.1);
+    trfG.gain.setTargetAtTime(nd<45?(1-nd/45)*.05:0,now,.2);
+    // pasos
+    if(!v&&!player.dead&&player.onGround&&pSpeed>1.2){
+      stepT-=dt;
+      if(stepT<=0){stepT=clamp(1.5/pSpeed,.24,.6);
+        noise(.06,.16,1400+Math.random()*500,'bandpass');noise(.05,.14,180,'lowpass')}
+    }else stepT=Math.min(stepT,.05);
   }catch(e){}
 }
 /* ============ CAMARA / DISTANCIAS ============ */
@@ -1389,7 +1425,7 @@ function worldUpdate(dt){
   // buscado: decae si nadie te ve
   let near=1e9;for(const p of peds)if(p.cop&&p.active&&!p.dead&&!p.leave){near=Math.min(near,Math.hypot(p.x-player.x,p.z-player.z))}
   for(const v of vehicles)if(v.police&&live(v)&&!v.leave&&!v.patrol)near=Math.min(near,Math.hypot(v.x-player.x,v.z-player.z));
-  updSiren(near);
+  updSiren(near);updSounds(dt);
   if(wanted.heat>0){if(near>75){wanted.hidden+=dt;if(wanted.hidden>6){wanted.heat=Math.max(0,wanted.heat-dt*.5);wanted.stars=starsFor(wanted.heat)}}else wanted.hidden=Math.max(0,wanted.hidden-dt)}
   // arresto
   let cop=null;
