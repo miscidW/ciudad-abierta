@@ -201,7 +201,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v15</div>
+  <div id="ver">v15.1</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1346,6 +1346,10 @@ function drawMinimap(){
   for(const v of vehicles){if(!live(v)||!v.police)continue;c.fillStyle='#4d8dff';c.beginPath();c.arc(v.x,v.z,6,0,TAU);c.fill()}
   for(const p of peds){if(p.cop&&p.active&&!p.dead){c.fillStyle='#7fb0ff';c.beginPath();c.arc(p.x,p.z,4,0,TAU);c.fill()}}
   c.restore();
+  {const vx=(SX-player.x)*S,vz=(SZ-player.z)*S,th=yaw-Math.PI,sx=vx*Math.cos(th)-vz*Math.sin(th),sy=vx*Math.sin(th)+vz*Math.cos(th),l=Math.hypot(sx,sy),k=l>86?86/l:1,X=104+sx*k,Y=104+sy*k;
+   c.save();c.translate(X,Y);c.lineWidth=3;c.strokeStyle='#000';c.fillStyle='#fff';c.strokeRect(-11,-11,22,22);c.fillRect(-11,-11,22,22);
+   c.fillStyle='#e8272c';c.fillRect(-9,-9,18,6);c.fillStyle='#fff';for(let i=-9;i<9;i+=6)c.fillRect(i+3,-9,3,6);
+   c.fillStyle='#2b7de9';c.fillRect(-7,-2,14,9);c.fillStyle='#ffd23f';c.fillRect(-2,1,4,6);c.restore()}
   {const t=msTarget();if(t){const vx=(t.x-player.x)*S,vz=(t.z-player.z)*S,th=yaw-Math.PI,sx=vx*Math.cos(th)-vz*Math.sin(th),sy=vx*Math.sin(th)+vz*Math.cos(th),l=Math.hypot(sx,sy),k=l>88?88/l:1;c.save();c.fillStyle='#ffd23f';c.strokeStyle='#000';c.lineWidth=3;c.beginPath();c.arc(104+sx*k,104+sy*k,8,0,TAU);c.stroke();c.fill();c.restore()}}
   c.save();c.translate(104,104);c.fillStyle='#fff';c.beginPath();c.moveTo(0,-9);c.lineTo(6,7);c.lineTo(0,3);c.lineTo(-6,7);c.closePath();c.fill();c.restore()}
 let camX=0,camY=5,camZ=-8,fov=65;
@@ -1614,6 +1618,14 @@ function buildMission(){
   scene.add(mk(L));
   addCol(hx-8,hx+8,hz+3,hz+13,4.6);addCol(hx+8.55,hx+9.45,hz-1.45,hz-.55,1.2);addCol(hx-10.3,hx-7.7,hz-4.5,hz-3.5,1.1);
   buildShop(g0);
+  { // letrero alto de TIENDA, visible de lejos
+    const px=SX+13,pz=SZ-10,cv=document.createElement('canvas');cv.width=256;cv.height=128;const x=cv.getContext('2d');
+    x.fillStyle='#e8272c';x.fillRect(0,0,256,128);x.fillStyle='#fff';x.fillRect(8,8,240,112);x.fillStyle='#e8272c';x.fillRect(14,14,228,100);
+    x.fillStyle='#fff';x.font='bold 62px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('TIENDA',128,52);
+    x.fillStyle='#ffd23f';x.fillRect(40,86,176,10);x.fillStyle='#fff';x.fillRect(40,100,176,6);
+    const tx=new THREE.CanvasTexture(cv),m=new THREE.Mesh(new THREE.PlaneGeometry(8,4),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide,fog:false}));
+    m.position.set(px,13,pz);scene.add(m);window.__shopSign=m;
+    scene.add(mk([boxG(.5,12,.5,px,6,pz,0x555a60),boxG(8.4,.3,.5,px,15.2,pz,0x555a60)]));addCol(px-.3,px+.3,pz-.3,pz+.3,12)}
   // Don Chepe
   const h=buildHuman({skin:0xc68a62,shirt:0x7b6b4f,pants:0x3a3a3a,hair:0x8a8a8a});
   const bt=new THREE.Group();bt.add(new THREE.Mesh(new THREE.BoxGeometry(.1,.22,.1),new THREE.MeshLambertMaterial({color:0x6b3a12})),(()=>{const n=new THREE.Mesh(new THREE.BoxGeometry(.05,.12,.05),new THREE.MeshLambertMaterial({color:0x6b3a12}));n.position.set(0,.17,0);return n})());
