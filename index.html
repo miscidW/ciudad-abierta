@@ -201,7 +201,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v15.1</div>
+  <div id="ver">v16</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -223,6 +223,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
   <div id="mpStat">Crea una sala y pásale el código a tus amigos, o escribe el código de la sala de un amigo.</div>
 </div>
     <button id="go">JUGAR</button>
+    <button id="newGame" style="display:none;margin-top:10px;width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:transparent;color:#fff;opacity:.7;font:600 13px var(--font);letter-spacing:1px">NUEVA PARTIDA</button>
     <button id="msReset" style="margin-top:10px;width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:transparent;color:#fff;opacity:.7;font:600 13px var(--font);letter-spacing:1px">REINICIAR MISIONES</button>
   </div>
 </div>
@@ -684,7 +685,7 @@ function makeVeh(type,x,z,h,o){
   const blob=new THREE.Mesh(new THREE.PlaneGeometry(T.wid*1.15,T.len*1.1),blobMat);blob.rotation.x=-Math.PI/2;blob.position.y=.08;g.add(blob);
   if(o.police){const a=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,.35),matRed),b=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,.35),matBlue);a.position.set(-.4,1.68,0);b.position.set(.4,1.68,0);g.add(a,b)}
   scene.add(g);
-  const v={type,T,g,body,x,z,h,vx:0,vz:0,hp:T.hp,dead:false,off:false,ai:o.ai||'park',kin:false,speed:0,dir:0,police:!!o.police,occ:!!o.occ,roll:0,th:0,st:0,hb:0,stuck:0,rev:0,revSt:1,cruise:rnd(9,15),cell:0,noTurn:0,cargo:o.police?2:0,leave:false,t:0,smoke:0,wreckT:0,isBike:type==='bike',col,id:(window.__vid=(window.__vid||0)+1)};
+  const v={type,T,g,body,col,x,z,h,vx:0,vz:0,hp:T.hp,dead:false,off:false,ai:o.ai||'park',kin:false,speed:0,dir:0,police:!!o.police,occ:!!o.occ,roll:0,th:0,st:0,hb:0,stuck:0,rev:0,revSt:1,cruise:rnd(9,15),cell:0,noTurn:0,cargo:o.police?2:0,leave:false,t:0,smoke:0,wreckT:0,isBike:type==='bike',col,id:(window.__vid=(window.__vid||0)+1)};
   if(type==='bike'){const sh=pick(SHIRTS),pn=pick(PANTS),hl=pick([0x222222,0xd02020,0xf2f2f2,0x2e86de]);
     const limb=(a,b,w,c)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz),hz=Math.hypot(dx,dz);
       const g=new THREE.BoxGeometry(w,w,l).toNonIndexed();g.rotateX(-Math.atan2(dy,hz));g.rotateY(Math.atan2(dx,dz));g.translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);return paint(g,c)};
@@ -1852,8 +1853,32 @@ spawnTraffic(64);spawnParked(36);spawnPeds(240);
   const c=makeVeh('car',-6.9,-18,Math.PI,{color:0xf1c40f,ai:'park'});
 }
 equip(1);
+/* ============ GUARDADO ============ */
+let hasSave=false,saveObj=null;
+try{saveObj=JSON.parse(localStorage.getItem('ca:save')||'null');hasSave=!!(saveObj&&isFinite(saveObj.x)&&isFinite(saveObj.z))}catch(e){saveObj=null}
+function saveGame(){
+  if(!started||player.dead||!isFinite(player.x))return;
+  try{const v=player.veh,o={x:v?v.x:player.x,y:v?0:player.y,z:v?v.z:player.z,face:player.face,yaw,hp:player.hp,money:player.money,weapon:player.weapon,
+    veh:v?{type:v.type,x:v.x,z:v.z,h:v.h,col:v.col}:null};
+    localStorage.setItem('ca:save',JSON.stringify(o))}catch(e){}}
+function loadGame(){
+  // la mision en curso se reinicia al volver; lo ya pagado se devuelve
+  let msg='',refund=0;
+  if(ms.stage>=1&&ms.stage<=4||ms.stage===6||ms.stage===7){
+    refund=(ms.stage===3||ms.stage===4?ms.beers*10:0)+(ms.stage===7?150:0);
+    ms.stage=ms.stage<=4?0:5;ms.asked=false;ms.met=false;ms.beers=0;for(const k in basket)basket[k]=0;msSave();
+    msg='La misión se reinició'+(refund?' · te devolvimos $'+refund:'')}
+  if(hasSave&&saveObj){const o=saveObj;
+    player.x=o.x;player.z=o.z;player.y=isFinite(o.y)?o.y:.18;player.face=o.face||0;if(isFinite(o.yaw))yaw=o.yaw;
+    player.hp=clamp(o.hp||100,30,100);if(isFinite(o.money))player.money=o.money;
+    if(isFinite(o.weapon))equip(o.weapon);
+    if(o.veh&&VT[o.veh.type]){const v=makeVeh(o.veh.type,o.veh.x,o.veh.z,o.veh.h,{color:o.veh.col,ai:'park'});enterVeh(v)}
+    else player.y=groundAt(player.x,player.z,(o.y||0)+1)}
+  player.money+=refund;return msg}
+setInterval(saveGame,4000);addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
+if(hasSave){$('go').textContent='CONTINUAR';$('newGame').style.display='block';$('newGame').addEventListener('click',()=>{if(!confirm('¿Borrar tu partida y empezar de cero?'))return;try{localStorage.removeItem('ca:save');localStorage.removeItem('ca:ms')}catch(e){}location.reload()})}
 $('go').addEventListener('click',()=>{
-  $('start').style.display='none';started=true;initAudio();last=performance.now();setTimeout(missionStart,400);
+  $('start').style.display='none';started=true;initAudio();last=performance.now();const lm=loadGame();setTimeout(()=>{missionStart();if(lm)note(lm);else if(hasSave)note('Continúas donde te quedaste')},400);
   if(!isTouch&&canvas.requestPointerLock){try{canvas.requestPointerLock()}catch(e){}}
 });
 requestAnimationFrame(frame);
