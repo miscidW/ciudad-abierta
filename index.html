@@ -201,7 +201,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v13.8</div>
+  <div id="ver">v13.9</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -457,8 +457,20 @@ function buildExtra(){
   }
   scene.add(mk(bld));
   // luces de calle en Beldias
-  for(let j=0;j<5;j++)for(let x=-BHW+12;x<BHW-8;x+=30)lamps.push(boxG(.3,7,.3,x,3.5,BZB+j*P-R/2-.4,0x555a60),boxG(1.4,.3,.4,x,7,BZB+j*P-R/2-.4,0xfff1b0));
+  const heads=[],halos=[],pools=[];
+  for(let j=0;j<5;j++)for(let x=-BHW+12;x<BHW-8;x+=30){const z=BZB+j*P-R/2-.4;lamps.push(boxG(.3,7,.3,x,3.5,z,0x555a60));heads.push(boxG(1.4,.3,.4,x,7,z,0xffffff));halos.push([x,z])}
   scene.add(mk(lamps));
+  const LH=new THREE.MeshBasicMaterial({vertexColors:true,color:0x8a8470});scene.add(new THREE.Mesh(mergeGeos(heads),LH));
+  // halo luminoso (sprite) + charco de luz en el suelo, solo de noche
+  const cv=document.createElement('canvas');cv.width=cv.height=64;const cc=cv.getContext('2d'),gr=cc.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,240,170,1)');gr.addColorStop(.35,'rgba(255,220,120,.45)');gr.addColorStop(1,'rgba(255,200,90,0)');cc.fillStyle=gr;cc.fillRect(0,0,64,64);
+  const gt=new THREE.CanvasTexture(cv),GM=new THREE.MeshBasicMaterial({map:gt,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+  const PM=new THREE.MeshBasicMaterial({map:gt,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+  const hg=new THREE.PlaneGeometry(1,1),pg=new THREE.PlaneGeometry(1,1);pg.rotateX(-Math.PI/2);
+  const HI=new THREE.InstancedMesh(hg,GM,halos.length),PI=new THREE.InstancedMesh(pg,PM,halos.length),mt=new THREE.Matrix4();
+  halos.forEach(([x,z],i)=>{mt.makeScale(9,9,9).setPosition(x,7,z);HI.setMatrixAt(i,mt);mt.makeScale(22,1,22).setPosition(x,.25,z);PI.setMatrixAt(i,mt)});
+  HI.frustumCulled=false;PI.frustumCulled=false;HI.renderOrder=4;PI.renderOrder=3;scene.add(HI,PI);
+  window.__lh={LH,GM,PM,HI};
 }
 function addScreen(x,y,z,ry,w,h){
   const t=screenTex[Math.floor(srnd()*screenTex.length)];
@@ -1441,6 +1453,9 @@ function updDayNight(dt){
   sunDisc.position.set(camera.position.x+cx/l*850,camera.position.y+cy/l*850,camera.position.z+cz/l*850);sunDisc.visible=cy>-.05;
   moonDisc.position.set(camera.position.x-cx/l*850,camera.position.y-cy/l*850,camera.position.z-cz/l*850);moonDisc.visible=cy<.05;
   BEAM_MAT.opacity=(1-day)*.6;LAMP_MAT.color.setRGB(.85+.15*(1-day),.85+.15*(1-day),.78+.12*(1-day)).multiplyScalar(1+(1-day)*.2);
+  if(window.__lh){const n=1-day,L=window.__lh;L.LH.color.setRGB(.55+.45*n,.52+.43*n,.43+.2*n);L.GM.opacity=n*.95;L.PM.opacity=n*.55;
+    L.HI.quaternion.copy(camera.quaternion);const mt=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(9,9,9);
+    for(let i=0;i<L.HI.count;i++){L.HI.getMatrixAt(i,mt);mt.decompose(p,q,sc);mt.compose(p,camera.quaternion,sc);L.HI.setMatrixAt(i,mt)}L.HI.instanceMatrix.needsUpdate=true}
   if(window.__bmat){const k=(1-day)*.7;window.__bmat.emissive.setRGB(k,k,k*.85)}
   if(window.__cm){const k=.2+.8*day;window.__cm.color.setRGB(k,k,Math.min(1,k+.1))}
   clkT-=dt;if(clkT<=0){clkT=.5;const h=Math.floor(tod),m=Math.floor((tod%1)*60);clockEl.textContent=(h<10?'0':'')+h+':'+(m<10?'0':'')+m}
