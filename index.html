@@ -212,7 +212,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v18</div>
+  <div id="ver">v19</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -231,6 +231,11 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
   <b>MULTIJUGADOR</b>
   <input id="mpName" maxlength="12" placeholder="Tu nombre" autocomplete="off">
   <div class="r"><button id="mpHost">CREAR SALA</button><input id="mpCode" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button id="mpJoin">UNIRSE</button></div>
+  <div class="r"><button id="mpLanH" style="flex:1">SIN INTERNET: CREAR</button><button id="mpLanJ" style="flex:1">SIN INTERNET: UNIRSE</button></div>
+  <div id="lan" style="display:none;margin-top:8px;text-align:center"><div id="lanMsg" style="font-size:14px;color:#cfd6e4;margin-bottom:6px"></div><canvas id="lanQR" style="background:#fff;border-radius:8px;max-width:100%"></canvas>
+    <video id="lanVid" playsinline muted style="display:none;width:100%;border-radius:8px"></video>
+    <div class="r"><button id="lanScan" style="flex:1">ESCANEAR QR</button><button id="lanPaste" style="flex:1">PEGAR CÓDIGO</button></div>
+    <div id="lanTxt" style="margin-top:6px;font:11px monospace;word-break:break-all;opacity:.55;user-select:all"></div></div>
   <div id="mpStat">Crea una sala y pásale el código a tus amigos, o escribe el código de la sala de un amigo.</div>
 </div>
     <button id="go">JUGAR</button>
@@ -2130,6 +2135,119 @@ function joinRoom(code){
 try{$('mpName').value=localStorage.getItem('ca:name')||''}catch(e){}
 $('mpHost').onclick=()=>{names();dis(true);st('Creando sala…');loadPeer(()=>hostRoom(0))};
 $('mpJoin').onclick=()=>{names();const c=$('mpCode').value.trim().toUpperCase();if(c.length<4){st('Escribe el código de 4 letras.');return}dis(true);st('Conectando…');loadPeer(()=>joinRoom(c))};
+
+/* ===== SIN INTERNET: Wi-Fi local con codigos QR (sin servidor) ===== /* QR minimo: modo byte, ECC L, versiones 1-10 */
+function qrMake(text){
+  const bytes=[...unescape(encodeURIComponent(text))].map(c=>c.charCodeAt(0));
+  const T={1:[7,1,19,0,0],2:[10,1,34,0,0],3:[15,1,55,0,0],4:[20,1,80,0,0],5:[26,1,108,0,0],6:[18,2,68,0,0],7:[20,2,78,0,0],8:[24,2,97,0,0],9:[30,2,116,0,0],10:[18,2,68,2,69]};
+  const AL={1:[],2:[6,18],3:[6,22],4:[6,26],5:[6,30],6:[6,34],7:[6,22,38],8:[6,24,42],9:[6,26,46],10:[6,28,50]};
+  let ver=0;for(let v=1;v<=10;v++){const t=T[v],cap=t[1]*t[2]+t[3]*t[4];if(bytes.length+2<=cap){ver=v;break}}
+  if(!ver)return null;
+  const [ecl,b1,d1,b2,d2]=T[ver],total=b1*d1+b2*d2,size=17+4*ver;
+  // datos
+  const bits=[];const put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push((v>>i)&1)};
+  put(4,4);put(bytes.length,ver<10?8:16);bytes.forEach(b=>put(b,8));
+  put(0,Math.min(4,total*8-bits.length));while(bits.length%8)bits.push(0);
+  const cw=[];for(let i=0;i<bits.length;i+=8){let x=0;for(let j=0;j<8;j++)x=x*2+bits[i+j];cw.push(x)}
+  for(let p=0;cw.length<total;p^=1)cw.push(p?0x11:0xEC);
+  // Reed-Solomon
+  const exp=[],log=[];{let x=1;for(let i=0;i<255;i++){exp[i]=x;log[x]=i;x<<=1;if(x&256)x^=0x11D}for(let i=255;i<512;i++)exp[i]=exp[i-255]}
+  const mul=(a,b)=>a&&b?exp[log[a]+log[b]]:0;
+  let gen=[1];for(let i=0;i<ecl;i++){const n=new Array(gen.length+1).fill(0);for(let j=0;j<gen.length;j++){n[j]^=gen[j];n[j+1]^=mul(gen[j],exp[i])}gen=n}
+  const blocks=[];let pos=0;
+  for(let b=0;b<b1+b2;b++){const n=b<b1?d1:d2,data=cw.slice(pos,pos+n);pos+=n;
+    const r=new Array(ecl).fill(0);for(const d of data){const f=d^r[0];r.shift();r.push(0);for(let i=0;i<ecl;i++)r[i]^=mul(gen[i+1],f)}blocks.push({data,ecc:r})}
+  const out=[];const mx=Math.max(d1,d2);
+  for(let i=0;i<mx;i++)for(const b of blocks)if(i<b.data.length)out.push(b.data[i]);
+  for(let i=0;i<ecl;i++)for(const b of blocks)out.push(b.ecc[i]);
+  // matriz
+  const M=[],F=[];for(let i=0;i<size;i++){M.push(new Array(size).fill(0));F.push(new Array(size).fill(0))}
+  const set=(x,y,v)=>{M[y][x]=v?1:0;F[y][x]=1};
+  const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=size||y>=size)continue;const d=Math.max(Math.abs(dx),Math.abs(dy));set(x,y,d!==4&&d!==2)}};
+  finder(3,3);finder(size-4,3);finder(3,size-4);
+  const al=AL[ver];for(const cy of al)for(const cx of al){if((cx===6&&cy===6)||(cx===6&&cy===al[al.length-1]&&al.length>1)||(cy===6&&cx===al[al.length-1]&&al.length>1))continue;
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(cx+dx,cy+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}
+  for(let i=8;i<size-8;i++){set(i,6,i%2===0);set(6,i,i%2===0)}
+  set(8,size-8,1);
+  for(let i=0;i<9;i++){if(!F[8][i])F[8][i]=1;if(!F[i][8])F[i][8]=1}
+  for(let i=0;i<8;i++){F[8][size-1-i]=1;F[size-1-i][8]=1}
+  if(ver>=7){let r=ver;for(let i=0;i<12;i++)r=(r<<1)^((r>>11)*0x1F25);const v=(ver<<12)|r;
+    for(let i=0;i<18;i++){const b=(v>>i)&1,a=size-11+(i%3),c=Math.floor(i/3);set(a,c,b);set(c,a,b)}}
+  // colocar datos
+  const dbits=[];out.forEach(c=>{for(let i=7;i>=0;i--)dbits.push((c>>i)&1)});
+  const place=(mask)=>{const R=M.map(r=>r.slice());let k=0,up=true;
+    for(let x=size-1;x>0;x-=2){if(x===6)x--;for(let t=0;t<size;t++){const y=up?size-1-t:t;for(let dx=0;dx<2;dx++){const xx=x-dx;if(F[y][xx])continue;let b=k<dbits.length?dbits[k]:0;k++;
+      const m=[(xx+y)%2===0,y%2===0,xx%3===0,(xx+y)%3===0,(Math.floor(y/2)+Math.floor(xx/3))%2===0,(xx*y)%2+(xx*y)%3===0,((xx*y)%2+(xx*y)%3)%2===0,((xx+y)%2+(xx*y)%3)%2===0][mask];R[y][xx]=b^(m?1:0)}}up=!up}
+    // formato
+    let f=(1<<3|mask)<<10,r=f;for(let i=14;i>=10;i--)if((r>>i)&1)r^=0x537<<(i-10);const fi=((1<<3|mask)<<10|r)^0x5412;
+    for(let i=0;i<15;i++){const b=(fi>>i)&1;
+      if(i<6)R[i][8]=b;else if(i<8)R[i+1][8]=b;else R[size-15+i][8]=b;
+      if(i<8)R[8][size-1-i]=b;else if(i<9)R[8][15-i-1+1-1]=b;else R[8][15-i-1]=b}
+    R[size-8][8]=1;return R};
+  const pen=R=>{let p=0;for(let y=0;y<size;y++){for(const g of[0,1]){let run=1;for(let x=1;x<size;x++){const a=g?R[x][y]:R[y][x],b=g?R[x-1][y]:R[y][x-1];if(a===b){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}}}
+    for(let y=0;y<size-1;y++)for(let x=0;x<size-1;x++){const v=R[y][x];if(v===R[y][x+1]&&v===R[y+1][x]&&v===R[y+1][x+1])p+=3}
+    let d=0;for(let y=0;y<size;y++)for(let x=0;x<size;x++)d+=R[y][x];p+=Math.floor(Math.abs(d*20-size*size*10)/(size*size))*10;return p};
+  let best=null,bp=1e9;for(let m=0;m<8;m++){const R=place(m),p=pen(R);if(p<bp){bp=p;best=R}}
+  return best}
+
+const lan={pc:null,role:'',n:0,stream:null,scanning:false};
+function lanPack(sdp){
+  const g=re=>(sdp.match(re)||[])[1],u=g(/a=ice-ufrag:(\S+)/),p=g(/a=ice-pwd:(\S+)/),f=g(/a=fingerprint:sha-256 (\S+)/);
+  const fp=btoa(String.fromCharCode(...f.split(':').map(x=>parseInt(x,16))));
+  const cs=[...sdp.matchAll(/a=candidate:\S+ \d+ udp \d+ (\S+) (\d+) typ host/g)].map(m=>[m[1],m[2]]).filter(a=>a[0].indexOf(':')<0).slice(0,2).map(a=>a.join(' '));
+  return [u,p,fp,cs.join(',')].join('|')}
+function lanSdp(code,role){
+  const [u,p,fp,cs]=code.split('|'),hex=[...atob(fp)].map(c=>c.charCodeAt(0).toString(16).padStart(2,'0').toUpperCase()).join(':');
+  const L=['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0','a=ice-ufrag:'+u,'a=ice-pwd:'+p,'a=fingerprint:sha-256 '+hex,'a=setup:'+(role==='offer'?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144'];
+  (cs||'').split(',').filter(Boolean).forEach((c,i)=>{const [a,pt]=c.split(' ');L.push('a=candidate:'+(i+1)+' 1 udp '+(2113937151-i)+' '+a+' '+pt+' typ host')});
+  return L.join('\r\n')+'\r\n'}
+function lanConn(dc,id){
+  const h={},c={peer:id,open:false,on(e,f){h[e]=f},send(m){if(dc.readyState==='open')dc.send(JSON.stringify(m))}};
+  dc.onopen=()=>{c.open=true;h.open&&h.open()};dc.onmessage=e=>{try{h.data&&h.data(JSON.parse(e.data))}catch(_){}};
+  dc.onclose=()=>{c.open=false;h.close&&h.close()};dc.onerror=()=>h.error&&h.error();
+  c.kick=()=>{if(dc.readyState==='open'){c.open=true;h.open&&h.open()}};return c}
+function lanGather(pc){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,3000);pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}}})}
+function lanShow(msg,code){
+  $('lan').style.display='block';$('lanMsg').textContent=msg;$('lanVid').style.display='none';
+  const m=code?qrMake(code):null,cv=$('lanQR');
+  if(m){const k=Math.max(3,Math.floor(260/(m.length+8))),n=m.length+8;cv.width=cv.height=n*k;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,n*k,n*k);x.fillStyle='#000';
+    for(let y=0;y<m.length;y++)for(let i=0;i<m.length;i++)if(m[y][i])x.fillRect((i+4)*k,(y+4)*k,k,k);cv.style.display='inline-block'}else cv.style.display='none';
+  $('lanTxt').textContent=code||''}
+async function lanCreate(){
+  names();dis(true);
+  if(!MP.on){MP.id='lan-host';MP.host=true;MP.code='LAN';MP.on=true;bar()}
+  try{
+    const pc=new RTCPeerConnection({iceServers:[]});lan.pc=pc;lan.role='host';lan.n++;
+    const dc=pc.createDataChannel('g'),c=lanConn(dc,'lan-'+lan.n+'-'+Math.random().toString(36).slice(2,6));wire(c);
+    await pc.setLocalDescription(await pc.createOffer());await lanGather(pc);
+    lanShow('1) Tu amigo toca "SIN INTERNET: UNIRSE" y escanea este QR. 2) Después escanea tú el QR que le salga a él.','O'+lanPack(pc.localDescription.sdp));
+    st('Esperando a tu amigo…')
+  }catch(e){st('No se pudo crear la sala local ('+(e&&e.message||e)+').');dis(false)}}
+async function lanCode(raw){
+  raw=String(raw||'').trim();const k=raw[0],code=raw.slice(1);
+  try{
+    if(lan.role==='host'&&k==='A'){await lan.pc.setRemoteDescription({type:'answer',sdp:lanSdp(code,'answer')});lanStop();lanShow('Conectando…','');st('Conectando… si no pasa nada en 15 segundos, revisa que estén en la misma red Wi-Fi.');dis(false);return}
+    if(lan.role==='guest'&&k==='O'){
+      const pc=new RTCPeerConnection({iceServers:[]});lan.pc=pc;
+      pc.ondatachannel=e=>{const c=lanConn(e.channel,'lan-host');MP.hostConn=c;wire(c);c.kick();
+        const ok=()=>{if(MP.on)return;MP.id='lan-'+Math.random().toString(36).slice(2,8);MP.host=false;MP.code='LAN';MP.on=true;clientEnter();st('Conectado. Toca JUGAR.');bar();lanShow('¡Conectado!','')};
+        e.channel.addEventListener('open',ok);if(e.channel.readyState==='open')ok()};
+      await pc.setRemoteDescription({type:'offer',sdp:lanSdp(code,'offer')});await pc.setLocalDescription(await pc.createAnswer());await lanGather(pc);
+      lanStop();lanShow('Muéstrale este QR al anfitrión para que lo escanee.','A'+lanPack(pc.localDescription.sdp));st('Esperando al anfitrión…');return}
+    st('Ese código no es el que se esperaba.')
+  }catch(e){st('Código inválido o falló la conexión ('+(e&&e.message||e)+').');dis(false)}}
+function lanStop(){lan.scanning=false;try{lan.stream&&lan.stream.getTracks().forEach(t=>t.stop())}catch(e){}lan.stream=null;$('lanVid').style.display='none'}
+async function lanScan(){
+  if(!('BarcodeDetector' in window)){st('Este teléfono no puede escanear aquí. Usa "PEGAR CÓDIGO" y escribe el código de abajo del QR.');return}
+  try{
+    const det=new BarcodeDetector({formats:['qr_code']}),v=$('lanVid');
+    lan.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=lan.stream;v.style.display='block';await v.play();lan.scanning=true;
+    const loop=async()=>{if(!lan.scanning)return;try{const r=await det.detect(v);if(r.length){const t=r[0].rawValue;lanStop();lanCode(t);return}}catch(e){}setTimeout(loop,200)};loop()
+  }catch(e){st('No se pudo abrir la cámara.')}}
+$('mpLanH').onclick=lanCreate;
+$('mpLanJ').onclick=()=>{names();dis(true);lan.role='guest';lanShow('Escanea el QR que le salió al anfitrión (botón ESCANEAR QR).','');st('Escanea o pega el código del anfitrión.')};
+$('lanScan').onclick=lanScan;
+$('lanPaste').onclick=()=>{const t=prompt('Escribe o pega el código completo');if(t)lanCode(t)};
 ['keydown','keyup'].forEach(ev=>$('mp').addEventListener(ev,e=>e.stopPropagation()));
 
 // Disparos propios → los demás ven la estela
