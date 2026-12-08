@@ -212,7 +212,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v17.1</div>
+  <div id="ver">v18</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1295,7 +1295,7 @@ function updDrive(dt){
   physVeh(v,dt);vehHitPeds(v,dt);
   if(inWater(v.x,v.z)&&!v.mp){exitVeh(true);sinkVeh(v);return}
   player.x=v.x;player.z=v.z;player.y=0;
-  if(input.use){input.use=false;if(garageOK(v))openGarage(v);else exitVeh()}
+  if(input.use){input.use=false;if(garageOK(v))openGarage(v);else if(djOK(v))djStart();else exitVeh()}
 }
 /* ============ A PIE ============ */
 function updFoot(dt){
@@ -1414,14 +1414,15 @@ function updHUD(dt){
   let h='';
   if(!player.veh){const ma=mAct(),v=ma?null:nearestVeh(5);if(ma)h=(isTouch?'':'E · ')+(({talk:'hablar con el hombre',pay:'pagar en caja ($'+basketTotal()+')',fridge:'abrir la refrigeradora',snack:'ver las botanas'})[ma]);else if(v)h=(isTouch?'':'E · ')+(v.isBike?'subir a la moto':v.police?'robar patrulla':v.occ?'robar auto':'subir al auto');
     else if(inWater(player.x,player.z)&&player.y<0)h='Nadando';else if(player.climbing)h='Trepando…';else if(player.glide)h='Planeando';}
-  else h=(isTouch?'':'E · ')+(garageOK(player.veh)?'personalizar el carro':'bajar');
+  else h=(isTouch?'':'E · ')+(garageOK(player.veh)?'personalizar el carro':djOK(player.veh)?'aceptar reparto':'bajar');
   hintEl.textContent=h;hintEl.classList.toggle('show',!!h&&!wheelOpen);
   const w=WEAPONS[player.weapon];crossEl.classList.toggle('on',!w.melee&&!player.veh);
   document.body.classList.toggle('in-veh',!!player.veh&&isTouch);document.body.classList.toggle('arrows-on',!!player.veh&&ctlMode==='arrows'&&isTouch);
-  {const u=$('bUse'),ma=mAct(),nv=(player.veh||ma)?null:nearestVeh(5),k=player.veh?(garageOK(player.veh)?'garage':'x'):ma?ma:nv?(nv.isBike?'bike':'car'):'none';
+  {const u=$('bUse'),ma=mAct(),nv=(player.veh||ma)?null:nearestVeh(5),k=player.veh?(garageOK(player.veh)?'garage':djOK(player.veh)?'job':'x'):ma?ma:nv?(nv.isBike?'bike':'car'):'none';
     if(u._k!==k){u._k=k;const A='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
       u.style.display=k==='none'?'none':'';
       if(k==='x')u.innerHTML=A+'<path d="M4 12h9M9 8l4 4-4 4"/><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4"/></svg>';
+      else if(k==='job')u.innerHTML=A+'<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/></svg>';
       else if(k==='garage')u.innerHTML=A+'<path d="M14.7 6.3a4 4 0 00-5.4 5.2L4 16.8 7.2 20l5.3-5.3a4 4 0 005.2-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>';
       else if(k==='car')u.innerHTML=A+'<path d="M3 15v-3l2-5h14l2 5v3"/><path d="M3 12h18"/><rect x="2.5" y="15" width="19" height="3" rx="1"/><circle cx="7" cy="18" r="1.6" fill="#fff"/><circle cx="17" cy="18" r="1.6" fill="#fff"/></svg>';
       else if(k==='talk')u.innerHTML=A+'<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg>';
@@ -1802,7 +1803,26 @@ function mDo(a){
       setTimeout(()=>showStory('CAPÍTULO 1 · COMPLETADO','Un favor es un favor',['Don Chepe fue obrero de la construcción. Perdió el trabajo, luego la casa, y ahora solo le queda un techo que se cae.','Te dijo algo que no vas a olvidar: en esta ciudad, quien sabe hacer favores nunca se queda sin trabajo.','Ganaste $250 y un nombre en la calle. Mañana habrá alguien más que necesite ayuda.']),2400)})}
   else if(a==='pay')payBasket();
   else openShop(a)}
+/* ============ REPARTO EN MOTO ============ */
+const dj={on:false,n:0,tot:5,t:null};
+function djOK(v){return !!v&&v.isBike&&!v.dead&&!dj.on&&!player.dead&&Math.hypot(v.x-SHOP_DOOR.x,v.z-SHOP_DOOR.z)<10&&Math.abs(v.speed)<6}
+function djPick(){
+  for(let k=0;k<30;k++){
+    const m=rint(-N/2+1,N/2-1),s=(rint(-N/2,N/2-1)+.5)*P,sd=Math.random()<.5?-1:1,o=R/2+1,vert=Math.random()<.5;
+    const p=vert?{x:m*P+sd*o,z:s}:{x:s,z:m*P+sd*o};
+    if(Math.hypot(p.x-player.x,p.z-player.z)>130){dj.t=p;return}}
+  dj.t={x:HX,z:HZ+60}}
+function djStart(){dj.on=true;dj.n=0;djPick();note('Reparto aceptado: '+dj.tot+' entregas · $60 cada una + bono')}
+function updDJ(){
+  if(!dj.on)return;
+  if(player.dead){dj.on=false;return}
+  const px=player.veh?player.veh.x:player.x,pz=player.veh?player.veh.z:player.z;
+  if(Math.hypot(px-dj.t.x,pz-dj.t.z)<7){
+    dj.n++;player.money+=60;
+    if(dj.n>=dj.tot){dj.on=false;dj.t=null;player.money+=100;note('¡Reparto terminado! +$300 +$100 de bono')}
+    else{djPick();note('Entregado +$60 · faltan '+(dj.tot-dj.n))}}}
 function msTarget(){
+  if(dj.on&&dj.t)return dj.t;
   if(ms.stage===0)return starter?{x:starter.x,z:starter.z}:null;
   if(ms.stage===1||ms.stage===4||ms.stage===5||ms.stage===7)return NPC_AT;
   if(ms.stage===6)return LUPE_AT;
@@ -1811,6 +1831,7 @@ function msTarget(){
 let objT=0;
 function updMission(dt){
   if(!npc)return;
+  updDJ();
   if(ms.stage===0&&player.veh&&!player.veh.isBike){ms.stage=1;msSave()}
   if(ms.stage===1&&!ms.met&&!player.veh&&!dlg.on&&!player.dead&&!esc.on&&Math.hypot(player.x-npc.x,player.z-npc.z)<2.2){ms.met=true;msSave();dlgStart(D0.concat(D1),showCard,true)}
   if(player.dead&&dlg.on&&(dlg.phase==='walk'||dlg.phase==='talk'||dlg.phase==='fadeout'))dlgEnd();
@@ -1821,7 +1842,8 @@ function updMission(dt){
     if(!t){ob.style.display='none'}else{
       const px=player.veh?player.veh.x:player.x,pz=player.veh?player.veh.z:player.z,d=Math.round(Math.hypot(t.x-px,t.z-pz));
       let tx='';
-      if(ms.stage===0)tx='Sube al carro rojo que tienes al lado';
+      if(dj.on)tx='Reparto '+(dj.n+1)+'/'+dj.tot+': lleva el paquete · '+d+' m';
+      else if(ms.stage===0)tx='Sube al carro rojo que tienes al lado';
       else if(ms.stage===1)tx=d<30?(ms.met?'Baja del carro y habla con el hombre de la botella':'Baja del carro y párate en el rayo amarillo'):(ms.asked?'Vuelve con el hombre de la casa abandonada · ':'Ve a la casa abandonada · ')+d+' m';
       else if(ms.stage===3)tx=!inShop(player.x,player.z)?'Entra a la tienda · '+d+' m':((ms.beers+basket.beer)<3?'Ve a la refrigeradora y toma 3 cervezas':'Llévalas a la caja y paga');
       else if(ms.stage===5)tx=d<30?'Baja del carro y habla con Don Chepe':'Don Chepe te necesita · '+d+' m';
