@@ -201,7 +201,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v13.9</div>
+  <div id="ver">v13.10</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -420,7 +420,7 @@ function buildExtra(){
   water.rotation.x=-Math.PI/2;water.position.set(0,WATER_Y,(LZ-LX)/2);scene.add(water);
   window.__water=water;
   // puente
-  const br=[],zm=(CITY_E+BR1)/2,bl=BR1-CITY_E;
+  const br=[],BRH=[],BRP=[],zm=(CITY_E+BR1)/2,bl=BR1-CITY_E;
   br.push(boxG(14.4,3,bl,0,-1.5,zm,0xcdc6b4),boxG(14.4,.05,bl,0,.025,zm,0x363a40));
   for(let z=CITY_E+10;z<BR1;z+=20)br.push(boxG(.3,.03,6,0,.06,z,0xe7d36a));
   // arcos de piedra a los lados (como en el dibujo)
@@ -432,10 +432,10 @@ function buildExtra(){
   for(const s of[-1,1]){
     br.push(boxG(.4,1.1,bl,s*7,.55,zm,0xc9ced4));
     addCol(s*7-.2,s*7+.2,CITY_E,BR1,1.1);
-    for(let z=CITY_E+15;z<BR1;z+=30){br.push(boxG(.25,6,.25,s*7,3,z,0x555a60),boxG(1.2,.25,.25,s*7-s*.5,6,z,0x555a60),boxG(.5,.3,.5,s*7-s*1.1,5.9,z,0xfff1b0))}}
+    for(let z=CITY_E+15;z<BR1;z+=30){br.push(boxG(.25,6,.25,s*7,3,z,0x555a60),boxG(1.2,.25,.25,s*7-s*.5,6,z,0x555a60));BRH.push(boxG(.5,.3,.5,s*7-s*1.1,5.9,z,0xffffff));BRP.push([s*7-s*1.1,5.9,z])}}
   // arco de entrada a Beldias
   br.push(boxG(1.4,14,1.4,-8,7,BR1,0xd0a93a),boxG(1.4,14,1.4,8,7,BR1,0xd0a93a),boxG(17.4,2.2,1.4,0,14,BR1,0xd0a93a));
-  scene.add(mk(br));
+  scene.add(mk(br));window.__brH=BRH;window.__brP=BRP;
   // Beldias: calles y bloques
   const rd=[],bl2=[];
   for(let i=0;i<5;i++)rd.push(boxG(R,.04,BE-BR1,(i-2)*P,.02,(BR1+BE)/2,0x363a40));
@@ -458,7 +458,8 @@ function buildExtra(){
   scene.add(mk(bld));
   // luces de calle en Beldias
   const heads=[],halos=[],pools=[];
-  for(let j=0;j<5;j++)for(let x=-BHW+12;x<BHW-8;x+=30){const z=BZB+j*P-R/2-.4;lamps.push(boxG(.3,7,.3,x,3.5,z,0x555a60));heads.push(boxG(1.4,.3,.4,x,7,z,0xffffff));halos.push([x,z])}
+  for(let j=0;j<5;j++)for(let x=-BHW+12;x<BHW-8;x+=30){const z=BZB+j*P-R/2-.4;lamps.push(boxG(.3,7,.3,x,3.5,z,0x555a60));heads.push(boxG(1.4,.3,.4,x,7,z,0xffffff));halos.push([x,7,z])}
+  for(const g of window.__brH)heads.push(g);for(const p of window.__brP)halos.push(p);
   scene.add(mk(lamps));
   const LH=new THREE.MeshBasicMaterial({vertexColors:true,color:0x8a8470});scene.add(new THREE.Mesh(mergeGeos(heads),LH));
   // halo luminoso (sprite) + charco de luz en el suelo, solo de noche
@@ -468,7 +469,7 @@ function buildExtra(){
   const PM=new THREE.MeshBasicMaterial({map:gt,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
   const hg=new THREE.PlaneGeometry(1,1),pg=new THREE.PlaneGeometry(1,1);pg.rotateX(-Math.PI/2);
   const HI=new THREE.InstancedMesh(hg,GM,halos.length),PI=new THREE.InstancedMesh(pg,PM,halos.length),mt=new THREE.Matrix4();
-  halos.forEach(([x,z],i)=>{mt.makeScale(9,9,9).setPosition(x,7,z);HI.setMatrixAt(i,mt);mt.makeScale(22,1,22).setPosition(x,.25,z);PI.setMatrixAt(i,mt)});
+  halos.forEach(([x,y,z],i)=>{mt.makeScale(9,9,9).setPosition(x,y,z);HI.setMatrixAt(i,mt);mt.makeScale(22,1,22).setPosition(x,.25,z);PI.setMatrixAt(i,mt)});
   HI.frustumCulled=false;PI.frustumCulled=false;HI.renderOrder=4;PI.renderOrder=3;scene.add(HI,PI);
   window.__lh={LH,GM,PM,HI};
 }
