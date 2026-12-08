@@ -197,7 +197,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v13.5</div>
+  <div id="ver">v13.6</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -772,12 +772,12 @@ function weaponMesh(i){
   const me=mk(L);me.visible=false;return me}
 function pedNew(cop){
   const h=buildHuman({skin:pick(SKINS),shirt:cop?0x1c2f5e:pick(SHIRTS),pants:cop?0x121a30:pick(PANTS),cap:cop,hair:pick([0x2b2118,0x111111,0x6b4a2a,0xb08a4a])});
-  const p={h,x:0,z:0,y:.18,yaw:rnd(0,TAU),hp:cop?80:40,dead:false,active:true,cop:!!cop,state:'walk',bi:0,bj:0,c:0,dir:Math.random()<.5?1:-1,tx:0,tz:0,speed:rnd(.9,2.3),flee:0,ph:rnd(0,6),vx:0,vz:0,rot:0,deadT:0,shootT:rnd(.5,1.5),sp:0,cool:0,sayT:0,angT:0};h.g.scale.setScalar(rnd(.94,1.06));
+  const p={cr:null,go:false,h,x:0,z:0,y:.18,yaw:rnd(0,TAU),hp:cop?80:40,dead:false,active:true,cop:!!cop,state:'walk',bi:0,bj:0,c:0,dir:Math.random()<.5?1:-1,tx:0,tz:0,speed:rnd(.9,2.3),flee:0,ph:rnd(0,6),vx:0,vz:0,rot:0,deadT:0,shootT:rnd(.5,1.5),sp:0,cool:0,sayT:0,angT:0};h.g.scale.setScalar(rnd(.94,1.06));
   if(cop){p.gun=weaponMesh(1);p.gun.visible=true;p.gun.rotation.x=Math.PI/2;p.gun.position.set(0,-.62,0);h.armR.add(p.gun)}
   peds.push(p);return p}
 function cornerPos(bi,bj,c){const cx=(bi+.5-N/2)*P,cz=(bj+.5-N/2)*P,hs=B/2-3.4;const sx=(c===1||c===2)?1:-1,sz=(c===2||c===3)?1:-1;return [cx+sx*hs,cz+sz*hs,sx,sz]}
 function cornerIdx(sx,sz){return sx<0?(sz<0?0:3):(sz<0?1:2)}
-function setBlockFromPos(p){
+function setBlockFromPos(p){p.cr=null;p.go=false;
   p.bi=clamp(Math.round(p.x/P+N/2-.5),0,N-1);p.bj=clamp(Math.round(p.z/P+N/2-.5),0,N-1);
   const cx=(p.bi+.5-N/2)*P,cz=(p.bj+.5-N/2)*P;p.c=cornerIdx(p.x>=cx?1:-1,p.z>=cz?1:-1);const q=cornerPos(p.bi,p.bj,p.c);p.tx=q[0]+rnd(-2.5,2.5);p.tz=q[1]+rnd(-2.5,2.5)}
 function placePed(p,x,z){p.x=x;p.z=z;p.y=.18;setBlockFromPos(p);p.state='walk';p.dead=false;p.rot=0;p.h.g.rotation.x=0;p.h.g.visible=true;p.hp=p.cop?80:40;p.deadT=0}
@@ -790,10 +790,10 @@ function spawnPeds(n){for(let i=0;i<n;i++){const p=pedNew(false);const s=randomP
 function nextCorner(p){
   if(Math.random()<.22){ // cruzar la calle
     const q=cornerPos(p.bi,p.bj,p.c),sx=q[2],sz=q[3];
-    if(Math.random()<.5){const nb=p.bi+sx;if(nb>=0&&nb<N){p.bi=nb;p.c=cornerIdx(-sx,sz);const r=cornerPos(p.bi,p.bj,p.c);p.tx=r[0]+rnd(-2.5,2.5);p.tz=r[1]+rnd(-2.5,2.5);return}}
-    else{const nb=p.bj+sz;if(nb>=0&&nb<N){p.bj=nb;p.c=cornerIdx(sx,-sz);const r=cornerPos(p.bi,p.bj,p.c);p.tx=r[0]+rnd(-2.5,2.5);p.tz=r[1]+rnd(-2.5,2.5);return}}
+    if(Math.random()<.5){const nb=p.bi+sx;if(nb>=0&&nb<N){const mx=p.bi+(sx>0?1:0)-N/2,mz=p.bj+(sz>0?1:0)-N/2;p.cr={ax:1,g:(((mx+mz)%2)+2)%2};p.go=false;p.bi=nb;p.c=cornerIdx(-sx,sz);const r=cornerPos(p.bi,p.bj,p.c);p.tx=r[0]+rnd(-2.5,2.5);p.tz=r[1]+rnd(-2.5,2.5);return}}
+    else{const nb=p.bj+sz;if(nb>=0&&nb<N){const mx=p.bi+(sx>0?1:0)-N/2,mz=p.bj+(sz>0?1:0)-N/2;p.cr={ax:0,g:(((mx+mz)%2)+2)%2};p.go=false;p.bj=nb;p.c=cornerIdx(sx,-sz);const r=cornerPos(p.bi,p.bj,p.c);p.tx=r[0]+rnd(-2.5,2.5);p.tz=r[1]+rnd(-2.5,2.5);return}}
   }
-  p.c=(p.c+p.dir+4)%4;const r=cornerPos(p.bi,p.bj,p.c);p.tx=r[0]+rnd(-2.5,2.5);p.tz=r[1]+rnd(-2.5,2.5)}
+  p.cr=null;p.go=false;p.c=(p.c+p.dir+4)%4;const r=cornerPos(p.bi,p.bj,p.c);p.tx=r[0]+rnd(-2.5,2.5);p.tz=r[1]+rnd(-2.5,2.5)}
 /* ============ REACCIONES DE PEATONES ============ */
 const bubLayer=document.createElement('div');bubLayer.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden';document.body.appendChild(bubLayer);
 const bubs=[],_bv=new THREE.Vector3();
@@ -857,7 +857,9 @@ function pedUpdate(p,dt){
     p.flee-=dt;spd=5.6;mx=p.fx;mz=p.fz;if(p.flee<=0){p.state='walk';setBlockFromPos(p)}
   }else{
     const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);spd=p.speed;
-    if(d<1.1){nextCorner(p)}else{mx=dx/d;mz=dz/d}
+    if(d<1.1){nextCorner(p)}
+    else if(p.cr&&!p.go){if(lightSt(p.cr.g,p.cr.ax)===0)p.go=true;else spd=0}   // espera su luz verde
+    else{mx=dx/d;mz=dz/d}
   }
   if(!p.cop||p.moving){
     const k=p.cop?p.sp:spd;
@@ -922,13 +924,14 @@ function lightSt(g,ax){const t=(gameTime+g*10+ax*10)%20;return t<8?0:t<10?1:2}
 function lightGap(v){
   const ev=v.dir%2===0,sg=(v.dir===0||v.dir===1)?1:-1,a=ev?v.z:v.x,o=ev?v.x:v.z;
   const kk=sg>0?Math.ceil(a/P):Math.floor(a/P);if(Math.abs(kk)>N/2)return 99;
-  const dl=(kk*P-a)*sg-(R/2+1.5);if(dl<-1||dl>22)return 99;
+  const dl=(kk*P-a)*sg-17;if(dl<-1||dl>26)return 99;
   const m=Math.round(o/P),g=(((kk+m)%2)+2)%2,st=lightSt(g,ev?0:1);
   if(st===0||(st===1&&dl<5))return 99;
   return dl+7}
 function trafficUpd(v,dt){
   v.t+=dt;
   let tgt=v.cruise;let gap=Math.min(gapAhead(v),lightGap(v));
+  {const fx=Math.sin(v.h),fz=Math.cos(v.h);for(const p of peds){if(!p.active||p.dead)continue;const dx=p.x-v.x,dz=p.z-v.z,f=dx*fx+dz*fz;if(f<0||f>16)continue;if(Math.abs(dx*fz-dz*fx)<2.4)gap=Math.min(gap,f+1)}}
   if(gap<7)tgt=0;else if(gap<17)tgt*=(gap-7)/10;
   v.speed+=clamp(tgt-v.speed,-28*dt,5*dt);
   const fx=Math.sin(v.h),fz=Math.cos(v.h);
@@ -1484,7 +1487,7 @@ const D1b=[['npc','¿Ya lo pensaste, hermano? Tres cervezas, nada más.','d1b_01
 const DA=[['me','Está bien. Ya vengo con las cervezas.','da_01'],['npc','Que Dios te lo pague. Aquí te espero.','da_02']];
 const D2=[['me','Aquí tienes. Tres cervezas, como pediste.','d2_01'],['npc','¡Eso! Eres buena gente, hermano.','d2_02'],['npc','Toma, es lo poco que tengo. Y si algún día necesitas algo, pregunta por Don Chepe.','d2_03'],['me','Gracias, Don Chepe. Cuídese mucho.','d2_04']];
 const dlg={on:false,phase:'',lines:[],i:0,t:0,wt:0,fa:0,intro:false,tok:0,cur:null,done:null,tx:0,tz:0};
-const VOICE={};
+const VOICE={};const USE_VOICE_FILES=false; // true = usar audios de la carpeta audio/ (ahora: voz del dispositivo)
 let _vz=null;
 function pickVoices(){try{const all=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));if(!all.length)return null;
   const sc=v=>(/natural|neural|online/i.test(v.name)?6:0)+(/google/i.test(v.name)?4:0)+(/microsoft/i.test(v.name)?3:0)+(/es[-_]?(mx|us|419)/i.test(v.lang)?2:0)+(v.localService?0:1);
@@ -1500,6 +1503,7 @@ function voice(id,txt,who,tok){
   const go=a=>{if(fin||tok!==dlg.tok)return;fin=true;
     if(a){try{a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>speak(txt,who));dlg.cur=a;if(isFinite(a.duration)&&a.duration>0)dlg.t=Math.max(1.5,a.duration+.45)}catch(e){speak(txt,who)}}
     else speak(txt,who)};
+  if(!USE_VOICE_FILES)return go(false);
   const c=VOICE[id];if(c===false)return go(false);if(c)return go(c);
   try{const au=new Audio('audio/'+id+'.mp3');au.preload='auto';
     au.addEventListener('canplaythrough',()=>{VOICE[id]=au;go(au)},{once:true});
@@ -1565,7 +1569,7 @@ function showCard(){
   dlg.on=true;dlg.phase='card';$('mcard').style.display='flex';
   $('mYes').onclick=()=>{$('mcard').style.display='none';dlg.on=false;dlg.phase='';ms.stage=3;msSave();dlgStart(DA,()=>note('Misión aceptada: compra 3 cervezas'))};
   $('mNo').onclick=()=>{$('mcard').style.display='none';dlg.on=false;dlg.phase='';ms.asked=true;msSave();yaw=player.face}}
-function preloadVoices(){for(const D of[D0,D1,D1b,DA,D2])for(const ln of D){const id=ln[2];if(VOICE[id]!==undefined)continue;
+function preloadVoices(){if(!USE_VOICE_FILES)return;for(const D of[D0,D1,D1b,DA,D2])for(const ln of D){const id=ln[2];if(VOICE[id]!==undefined)continue;
   try{const au=new Audio('audio/'+id+'.mp3');au.preload='auto';au.addEventListener('canplaythrough',()=>{if(VOICE[id]===undefined)VOICE[id]=au},{once:true});au.addEventListener('error',()=>{if(VOICE[id]===undefined)VOICE[id]=false},{once:true});au.load()}catch(e){}}}
 function missionStart(){preloadVoices();
   if(ms.stage===0&&!ms.intro){ms.intro=true;msSave();
@@ -1643,8 +1647,23 @@ function buildLights(){
   for(let g=0;g<2;g++)for(let a=0;a<2;a++)for(let c=0;c<3;c++){
     const m=new THREE.MeshBasicMaterial({color:cols[c]});lampM.push({m,g,a,c,col:cols[c]});
     scene.add(mk(lamps[g+','+a+','+c],m))}}
+function buildZebra(){
+  const c=document.createElement('canvas');c.width=64;c.height=16;const g=c.getContext('2d');g.fillStyle='#f2f2ee';g.fillRect(0,0,32,16);
+  const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;
+  const P_=[],U_=[],I_=[];let n=0;const Y=.075,hw=R/2,a0=10.6,a1=14.2,rep_=R/1.2;
+  const quad=(x0,z0,x1,z1,alongX)=>{ // alongX: las rayas se repiten a lo ancho en X
+    P_.push(x0,Y,z0,x1,Y,z0,x1,Y,z1,x0,Y,z1);
+    if(alongX)U_.push(0,0,rep_,0,rep_,1,0,1);else U_.push(0,0,0,1,rep_,1,rep_,0);
+    I_.push(n,n+2,n+1,n,n+3,n+2);n+=4};
+  for(let i=-N/2+1;i<=N/2-1;i++)for(let j=-N/2+1;j<=N/2-1;j++){const cx=i*P,cz=j*P;
+    for(const s of[-1,1]){
+      quad(cx-hw,cz+s*a0,cx+hw,cz+s*a1,true);   // calle que corre en Z: la gente cruza en X
+      quad(cx+s*a0,cz-hw,cx+s*a1,cz+hw,false)}} // calle que corre en X: la gente cruza en Z
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P_,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U_,2));geo.setIndex(I_);geo.setAttribute('normal',new THREE.Float32BufferAttribute(Array.from({length:n},()=>[0,1,0]).flat(),3));
+  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tx,transparent:true,alphaTest:.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide}));
+  m.frustumCulled=false;scene.add(m)}
 function updLights(){for(const l of lampM){const on=lightSt(l.g,l.a)===l.c;l.m.color.setHex(on?l.col:0x181818)}}
-buildLights();buildMission();
+buildLights();buildZebra();buildMission();
 spawnTraffic(64);spawnParked(36);spawnPeds(240);
 { // coche y moto de inicio
   const a=makeVeh('sport',5,19,0,{color:0xe74c3c,ai:'park'});starter=a;
