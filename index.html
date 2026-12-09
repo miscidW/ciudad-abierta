@@ -232,7 +232,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v20</div>
+  <div id="ver">v20.1</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -2110,11 +2110,11 @@ $('charBtn').onclick=()=>{$('charM').style.display='flex';charUI()};
 $('chOk').onclick=()=>{$('charM').style.display='none';charSave()};
 if(CHAR.f||CHAR.skirt||CHAR.style)dressPlayer();
 /* ============ GUARDADO ============ */
-let hasSave=false,saveObj=null;
+let hasSave=false,saveObj=null,lastV=null;
 try{saveObj=JSON.parse(localStorage.getItem('ca:save')||'null');hasSave=!!(saveObj&&isFinite(saveObj.x)&&isFinite(saveObj.z))}catch(e){saveObj=null}
 function saveGame(){
   if(!started||player.dead||!isFinite(player.x))return;
-  try{const v=player.veh,o={x:v?v.x:player.x,y:v?0:player.y,z:v?v.z:player.z,face:player.face,yaw,hp:player.hp,money:player.money,weapon:player.weapon,
+  try{const v=player.veh;if(v)lastV=v;const pk=(!v&&lastV&&!lastV.dead&&isFinite(lastV.x))?{type:lastV.type,x:lastV.x,z:lastV.z,h:lastV.h,col:lastV.col0!==undefined?lastV.col0:lastV.col,cu:lastV.cu||null}:null;const o={park:pk,x:v?v.x:player.x,y:v?0:player.y,z:v?v.z:player.z,face:player.face,yaw,hp:player.hp,money:player.money,weapon:player.weapon,
     veh:v?{type:v.type,x:v.x,z:v.z,h:v.h,col:v.col0!==undefined?v.col0:v.col,cu:v.cu||null}:null};
     localStorage.setItem('ca:save',JSON.stringify(o))}catch(e){}}
 function loadGame(){
@@ -2129,7 +2129,8 @@ function loadGame(){
     player.hp=clamp(o.hp||100,30,100);if(isFinite(o.money))player.money=o.money;
     if(isFinite(o.weapon))equip(o.weapon);
     if(o.veh&&VT[o.veh.type]){const v=makeVeh(o.veh.type,o.veh.x,o.veh.z,o.veh.h,{color:o.veh.col,ai:'park'});if(o.veh.cu){v.cu=o.veh.cu;applyCu(v)}enterVeh(v)}
-    else player.y=groundAt(player.x,player.z,(o.y||0)+1)}
+    else player.y=groundAt(player.x,player.z,(o.y||0)+1);
+    if(!o.veh&&o.park&&VT[o.park.type]){const k=o.park,v=makeVeh(k.type,k.x,k.z,k.h,{color:k.col,ai:'park'});if(k.cu){v.cu=k.cu;applyCu(v)}lastV=v}}
   player.money+=refund;return msg}
 setInterval(saveGame,4000);addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
 if(hasSave){$('go').textContent='CONTINUAR';$('newGame').style.display='block';$('newGame').addEventListener('click',()=>{if(!confirm('¿Borrar tu partida y empezar de cero?'))return;try{localStorage.removeItem('ca:save');localStorage.removeItem('ca:ms')}catch(e){}location.reload()})}
