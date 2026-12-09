@@ -102,6 +102,8 @@ body.arrows-on #aL,body.arrows-on #aR,body.in-veh #aU,body.in-veh #aD{display:fl
 body.in-veh #bFire,body.in-veh #bJump,body.in-veh #bRun{display:none!important}
 body.in-veh #bUse{right:max(10px,env(safe-area-inset-right,0px));bottom:auto;top:calc(50% - 30px);width:60px;height:60px;border-radius:50%}
 #bUse svg{width:30px;height:30px}
+#bLight{display:none!important;width:56px;height:56px;right:max(12px,env(safe-area-inset-right,0px));top:calc(50% + 44px)}
+body.in-veh #bLight{display:flex!important}
 #start{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
   background:linear-gradient(160deg,#10151d 0%,#1c2430 55%,#3a2430 100%);overflow:auto;touch-action:pan-y}
 #start .card{max-width:560px;width:100%}
@@ -207,12 +209,13 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <button class="tb" id="bFire">FUEGO</button>
 <button class="tb" id="bJump">SALTAR</button>
 <button class="tb" id="bUse" style="display:none"></button>
+<button class="tb" id="bLight"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z"/></svg></button>
 <button class="tb" id="bRun">CORRER</button>
 
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v19</div>
+  <div id="ver">v19.1</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -711,10 +714,10 @@ function makeVeh(type,x,z,h,o){
       L.push(limb([sx*.2,1.1,-.35],[sx*.23,1.0,.12],.15,pn),limb([sx*.23,1.0,.12],[sx*.22,.5,.1],.13,pn),boxG(.14,.1,.26,sx*.22,.45,.18,0x222222),
         limb([sx*.22,1.58,-.2],[sx*.3,1.4,.2],.11,sh),limb([sx*.3,1.4,.2],[sx*.34,1.27,.6],.1,sh))}
     v.rider=mk(L);body.add(v.rider)}
-  {const bm=new THREE.Mesh(BEAM_GEO,BEAM_MAT);bm.position.set(0,.13,T.len/2+7.5);bm.renderOrder=2;bm.frustumCulled=false;g.add(bm);v.beam=bm;
-   if(type!=='bike')for(const sx of[-1,1]){const l=new THREE.Mesh(LAMP_GEO,LAMP_MAT);l.position.set(sx*T.wid*.3,.68,T.len/2+.03);g.add(l)}}
+  {const bm=new THREE.Mesh(BEAM_GEO,BEAM_MAT);bm.position.set(0,.22,T.len/2+7.5);bm.renderOrder=2;bm.frustumCulled=false;g.add(bm);v.beam=bm;
+   v.lamps=[];if(type!=='bike')for(const sx of[-1,1]){const l=new THREE.Mesh(LAMP_GEO,LAMP_MAT);l.position.set(sx*T.wid*.3,.68,T.len/2+.03);g.add(l);v.lamps.push(l)}}
   vehicles.push(v);syncVeh(v);return v}
-function syncVeh(v){if(v.beam)v.beam.visible=!v.dead;if(v.rider)v.rider.visible=v.occ&&!v.dead;v.g.position.set(v.x,v.sink||0,v.z);
+function syncVeh(v){const lon=!v.lo&&!v.dead;if(v.beam)v.beam.visible=lon;if(v.lamps)for(const l of v.lamps)l.material=lon?LAMP_MAT:LAMP_OFF;if(v.rider)v.rider.visible=v.occ&&!v.dead;v.g.position.set(v.x,v.sink||0,v.z);
   const kk=gameTime-v.kt;if(kk<1.1&&!v.isBike){const a=v.ka*Math.exp(-kk*4.5)*Math.sin(kk*20);v.g.rotation.set(a*.5,v.h,a,'YXZ')}else v.g.rotation.set(0,v.h,0,'YXZ');if(v.isBike)v.body.rotation.z=v.roll}
 function dirH(d){return d*Math.PI/2}
 function laneSet(v,d,m,s){ // place on road: axis line index m, coordinate s along it
@@ -1158,6 +1161,7 @@ addEventListener('keydown',e=>{
   if(e.repeat)return;keys[e.code]=true;
   if(!started)return;
   if(e.code==='KeyE')input.use=true;
+  if(e.code==='KeyL'&&player.veh)togLights();
   if(e.code.startsWith('Digit')){const k=+e.code.slice(5);if(k>=1&&k<=6)equip(k-1)}
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -1185,6 +1189,8 @@ function hold(id,on,off){const b=$(id);b.addEventListener('pointerdown',e=>{e.pr
 hold('bFire',()=>{input.fire=true},()=>{input.fire=false});
 hold('bJump',()=>{input.jump=true},()=>{input.jump=false});
 hold('bUse',()=>{input.use=true});
+function togLights(){const v=player.veh;if(!v)return;v.lo=!v.lo;note(v.lo?'Luces apagadas':'Luces encendidas')}
+hold('bLight',togLights);
 hold('zOut',()=>{input.zoom=1},()=>{input.zoom=0});
 hold('zIn',()=>{input.zoom=-1},()=>{input.zoom=0});
 hold('bRun',()=>{input.run=true},()=>{input.run=false});
@@ -1508,7 +1514,8 @@ const BEAM_MAT=(()=>{const c=document.createElement('canvas');c.width=64;c.heigh
   g.fillStyle=gr;g.beginPath();g.moveTo(22,0);g.lineTo(42,0);g.lineTo(63,128);g.lineTo(1,128);g.closePath();g.fill();
   return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0,fog:false})})();
 const BEAM_GEO=new THREE.PlaneGeometry(7,15).rotateX(-Math.PI/2);
-const LAMP_MAT=new THREE.MeshBasicMaterial({color:0xd8d8c8});
+const LAMP_MAT=new THREE.MeshBasicMaterial({color:0xd8d8c8}),LAMP_OFF=new THREE.MeshBasicMaterial({color:0x4a4d52});
+const SPOT=new THREE.SpotLight(0xfff0c8,0,75,.55,.6,1);scene.add(SPOT,SPOT.target);
 const LAMP_GEO=new THREE.BoxGeometry(.4,.22,.1);
 /* ============ DIA Y NOCHE ============ */
 let tod=8;const DAY_SEC=720;
@@ -1530,6 +1537,8 @@ function updDayNight(dt){
   const cx=Math.cos(a)*.6,cy=s,cz=.35,l=Math.hypot(cx,cy,cz);
   sunDisc.position.set(camera.position.x+cx/l*850,camera.position.y+cy/l*850,camera.position.z+cz/l*850);sunDisc.visible=cy>-.05;
   moonDisc.position.set(camera.position.x-cx/l*850,camera.position.y-cy/l*850,camera.position.z-cz/l*850);moonDisc.visible=cy<.05;
+  {const pv=player.veh,on=!!pv&&!pv.lo&&!pv.dead;SPOT.intensity+=((on?(1-day)*3.2:0)-SPOT.intensity)*Math.min(1,8*dt);
+   if(on){const f=Math.sin(pv.h),c=Math.cos(pv.h);SPOT.position.set(pv.x+f*pv.T.len*.45,1.1,pv.z+c*pv.T.len*.45);SPOT.target.position.set(pv.x+f*40,0,pv.z+c*40);SPOT.target.updateMatrixWorld()}}
   BEAM_MAT.opacity=(1-day)*.6;LAMP_MAT.color.setRGB(.85+.15*(1-day),.85+.15*(1-day),.78+.12*(1-day)).multiplyScalar(1+(1-day)*.2);
   if(window.__lh){const n=1-day,L=window.__lh;L.LH.color.setRGB(.55+.45*n,.52+.43*n,.43+.2*n);L.GM.opacity=n*.95;L.PM.opacity=n*.55;
     L.HI.quaternion.copy(camera.quaternion);const mt=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(9,9,9);
