@@ -232,7 +232,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v20.1</div>
+  <div id="ver">v21</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -341,7 +341,7 @@ function pushCircle(o,r,yFeet){
 
 /* ============ CITY ============ */
 const N=12,B=64,R=18,P=82,HALF=N*P/2+R/2;
-const HOUSE_B=[8,3],SHOP_B=[4,7],GARAGE_B=[6,6];
+const HOUSE_B=[8,3],SHOP_B=[4,7],GARAGE_B=[6,6],SITE_B=[2,2];
 const LIM=HALF+90;
 const CITY_E=HALF+24,LAKE=110,BRL=600,BR1=CITY_E+BRL,BZB=BR1+R/2,BHW=2*P+R/2+6,BE=BZB+4*P+R/2+6;
 const LIMX=CITY_E+LAKE-10,LIMZ=BE+30,CLIM=CITY_E-4,WATER_BED=-4,WATER_Y=-2.2,ESC_H=7,ESC_L=12;
@@ -383,7 +383,7 @@ function buildCity(){
       for(let t=0;t<9;t++){const tx=cx+(srnd()-.5)*(B-18),tz=cz+(srnd()-.5)*(B-18),th=3+srnd()*3;
         treeL.push(boxG(.5,th,.5,tx,.2+th/2,tz,0x6b4a2f),sphG(1.9+srnd(),tx,.2+th+.8,tz,pick([0x3f8a3d,0x4f9a45,0x2f7a3a])))}
       continue}
-    const rs=(i===HOUSE_B[0]&&j===HOUSE_B[1])||(i===SHOP_B[0]&&j===SHOP_B[1])||(i===GARAGE_B[0]&&j===GARAGE_B[1]);const bp=g=>{if(!rs)bl.push(g)},ac=(...q)=>{if(!rs)addCol(...q)};
+    const rs=(i===HOUSE_B[0]&&j===HOUSE_B[1])||(i===SHOP_B[0]&&j===SHOP_B[1])||(i===GARAGE_B[0]&&j===GARAGE_B[1])||(i===SITE_B[0]&&j===SITE_B[1]);const bp=g=>{if(!rs)bl.push(g)},ac=(...q)=>{if(!rs)addCol(...q)};
     for(let a=0;a<2;a++)for(let b=0;b<2;b++){
       if(srnd()<.07)continue;
       const lx=cx+(a?1:-1)*13.5,lz=cz+(b?1:-1)*13.5,w=17+srnd()*7,d=17+srnd()*7;
@@ -1585,11 +1585,11 @@ function updDayNight(dt){
 /* ============ MISIONES ============ */
 const HX=(HOUSE_B[0]+.5-N/2)*P,HZ=(HOUSE_B[1]+.5-N/2)*P,SX=(SHOP_B[0]+.5-N/2)*P,SZ=(SHOP_B[1]+.5-N/2)*P;
 const SHOP_DOOR={x:SX+6,z:SZ-2.6},NPC_AT={x:HX+3.5,z:HZ-1.2};
-const ms={stage:0,asked:false,intro:false,met:false,beers:0};
+const ms={stage:0,asked:false,intro:false,met:false,beers:0,sacks:0};
 try{const q=JSON.parse(localStorage.getItem('ca:ms')||'null');if(q&&typeof q.stage==='number'){ms.stage=q.stage;ms.asked=!!q.asked;ms.intro=!!q.intro;ms.met=!!q.met;ms.beers=q.beers||(q.stage===4?3:0)}}catch(e){}
 $('msReset').addEventListener('click',e=>{if(!confirm('¿Reiniciar las misiones desde el principio?'))return;Object.assign(ms,{stage:0,asked:false,intro:false,met:false});msSave();e.target.textContent='MISIONES REINICIADAS ✓'});
 function msSave(){try{localStorage.setItem('ca:ms',JSON.stringify(ms))}catch(e){}}
-let npc=null,starter=null,npcA=null,npcB=null;const LUPE_AT={x:SX-9,z:SZ-9};
+let npc=null,starter=null,npcA=null,npcB=null,npcC=null;const SIX=(SITE_B[0]+.5-N/2)*P,SIZ=(SITE_B[1]+.5-N/2)*P,SITE_AT={x:SIX-4,z:SIZ+14};const LUPE_AT={x:SX-9,z:SZ-9};
 const noteEl=$('note');let noteT=0;
 function note(t){noteEl.textContent=t;noteEl.classList.add('show');clearTimeout(noteT);noteT=setTimeout(()=>noteEl.classList.remove('show'),2800)}
 const bcn=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,150,14,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide,fog:false}));bcn.visible=false;bcn.frustumCulled=false;scene.add(bcn);
@@ -1740,6 +1740,9 @@ const D3=[['npc','Oye, qué bueno que volviste. Mira, necesito pedirte otro favo
 const D4=[['me','Buenas, Doña Lupe. Vengo por la caja de herramientas de Don Chepe.','d4_01'],['npc','Ah, esa caja. Cuidado con esa gente, que todos prometen y nadie paga.','d4_02'],['npc','Son ciento cincuenta pesos, mi vida. Ni uno menos.','d4_03']];
 const D4ok=[['me','Aquí tiene los ciento cincuenta.','d4_04'],['npc','Hecho. Llévesela, y dígale que ya me debe menos.','d4_05']];
 const D5=[['me','Don Chepe, aquí tiene su caja de herramientas.','d5_01'],['npc','¡Mis herramientas! Ahora sí vuelvo a ser albañil, hermano.','d5_02'],['npc','Toma cuatrocientos. Y esto no se me olvida: tienes un amigo en la construcción.','d5_03'],['npc','Ya habrá trabajo grande. Cuando lo haya, vienes a buscarme.','d5_04']];
+const D6=[['npc','Hermano, llegó el momento. Conseguí un trabajo grande en una obra.','d6_01'],['me','¿Una obra? ¿Dónde?','d6_02'],['npc','Al otro lado de la ciudad. Busca al ingeniero Rigo. Dile que va de mi parte.','d6_03'],['npc','Es serio, pero es buena gente. Ve, que hoy empiezas tú.','d6_04']];
+const D7=[['me','Buenas, ¿usted es el ingeniero Rigo? Me manda Don Chepe.','d7_01'],['npc','Ah, el muchacho de Chepe. Mira, hoy tenemos la loza y nos faltan manos.','d7_02'],['npc','Hay cuatro sacos de cemento tirados por la obra. Recógelos todos y tráemelos.','d7_03'],['npc','Rápido, que el concreto no espera a nadie.','d7_04']];
+const D8=[['me','Aquí están los cuatro sacos, ingeniero.','d8_01'],['npc','Mira nada más. Cumples rápido. Así me gusta la gente.','d8_02'],['npc','Toma quinientos por el día. Y mañana hay más trabajo, si quieres.','d8_03'],['me','Aquí estaré.','d8_04']];
 const dlg={on:false,phase:'',lines:[],i:0,t:0,wt:0,fa:0,intro:false,tok:0,cur:null,done:null,tx:0,tz:0};
 const VOICE={};const USE_VOICE_FILES=false; // true = usar audios de la carpeta audio/ (ahora: voz del dispositivo)
 let _vz=null;
@@ -1824,14 +1827,15 @@ function showCard(){
   dlg.on=true;dlg.phase='card';$('mcard').style.display='flex';
   $('mYes').onclick=()=>{$('mcard').style.display='none';dlg.on=false;dlg.phase='';ms.stage=3;msSave();dlgStart(DA,()=>note('Misión aceptada: compra 3 cervezas'))};
   $('mNo').onclick=()=>{$('mcard').style.display='none';dlg.on=false;dlg.phase='';ms.asked=true;msSave();yaw=player.face}}
-function preloadVoices(){if(!USE_VOICE_FILES)return;for(const D of[D0,D1,D1b,DA,D2,D3,D4,D4ok,D5])for(const ln of D){const id=ln[2];if(VOICE[id]!==undefined)continue;
+function preloadVoices(){if(!USE_VOICE_FILES)return;for(const D of[D0,D1,D1b,DA,D2,D3,D4,D4ok,D5,D6,D7,D8])for(const ln of D){const id=ln[2];if(VOICE[id]!==undefined)continue;
   try{const au=new Audio('audio/'+id+'.mp3');au.preload='auto';au.addEventListener('canplaythrough',()=>{if(VOICE[id]===undefined)VOICE[id]=au},{once:true});au.addEventListener('error',()=>{if(VOICE[id]===undefined)VOICE[id]=false},{once:true});au.load()}catch(e){}}}
 function missionStart(){preloadVoices();
   if(ms.stage===0&&!ms.intro){ms.intro=true;msSave();
     showStory('CAPÍTULO 1','Sin rumbo',['Llegaste a Ciudad Abierta con un bolso viejo y una promesa: salir adelante.','Tu primer mes fue duro: cuartos rentados, trabajos que no duraron y deudas que no paran.','Hoy un conocido te dejó su carro prestado. Aquí todos tienen un favor que pedir… y alguien que lo cobre.','Empieza por lo que tienes al lado.'])}}
 function mAct(){
   if(!npcA||player.veh||dlg.on||player.dead||esc.on)return null;
-  if(((ms.stage===1&&ms.met)||ms.stage===4||ms.stage===5||ms.stage===7)&&Math.hypot(player.x-npcA.x,player.z-npcA.z)<3.8&&Math.abs(player.y-npcA.y)<2)return 'talk';
+  if(((ms.stage===1&&ms.met)||ms.stage===4||ms.stage===5||ms.stage===7||ms.stage===8)&&Math.hypot(player.x-npcA.x,player.z-npcA.z)<3.8&&Math.abs(player.y-npcA.y)<2)return 'talk';
+  if((ms.stage===9||ms.stage===11)&&npcC&&Math.hypot(player.x-npcC.x,player.z-npcC.z)<3.8&&Math.abs(player.y-npcC.y)<2)return 'talk';
   if(ms.stage===6&&npcB&&Math.hypot(player.x-npcB.x,player.z-npcB.z)<3.8&&Math.abs(player.y-npcB.y)<2)return 'talk';
   if(inShop(player.x,player.z)){const x=player.x-SX,z=player.z-SZ;
     if(Math.hypot(x-6.2,z-2.4)<2.7)return 'pay';
@@ -1840,7 +1844,11 @@ function mAct(){
   return null}
 function mDo(a){
   if(a==='talk'){
-    if(ms.stage===5)dlgStart(D3,()=>{ms.stage=6;msSave();note('Misión 2: ve con Doña Lupe, frente a la tienda')});
+    if(ms.stage===8)dlgStart(D6,()=>{ms.stage=9;msSave();note('Misión 3: ve a la obra y busca al ingeniero Rigo')});
+    else if(ms.stage===9){npc=npcC;dlgStart(D7,()=>{ms.stage=10;ms.sacks=0;msSave();note('Recoge los 4 sacos de cemento por la obra')})}
+    else if(ms.stage===11){npc=npcC;dlgStart(D8,()=>{player.money+=500;ms.stage=12;msSave();showBanner('MISIÓN COMPLETADA',2200);
+      setTimeout(()=>showStory('CAPÍTULO 3 · COMPLETADO','Primer día en la obra',['Cuatro sacos de cemento y un día de sudor. Nada del otro mundo, pero tuyo.','El ingeniero Rigo se acordará de ti, y Don Chepe estará orgulloso.','Ganaste $500. Y mañana hay más trabajo.']),2400)})}
+    else if(ms.stage===5)dlgStart(D3,()=>{ms.stage=6;msSave();note('Misión 2: ve con Doña Lupe, frente a la tienda')});
     else if(ms.stage===6){npc=npcB;
       if(player.money>=150)dlgStart(D4.concat(D4ok),()=>{player.money-=150;ms.stage=7;msSave();note('Pagaste $150 · llévale la caja a Don Chepe')});
       else dlgStart(D4,()=>note('Te faltan pesos: necesitas $150'))}
@@ -1872,14 +1880,20 @@ function updDJ(){
 function msTarget(){
   if(dj.on&&dj.t)return dj.t;
   if(ms.stage===0)return starter?{x:starter.x,z:starter.z}:null;
-  if(ms.stage===1||ms.stage===4||ms.stage===5||ms.stage===7)return NPC_AT;
+  if(ms.stage===1||ms.stage===4||ms.stage===5||ms.stage===7||ms.stage===8)return NPC_AT;
   if(ms.stage===6)return LUPE_AT;
+  if(ms.stage===9||ms.stage===11)return SITE_AT;
+  if(ms.stage===10){let b=null,bd=1e9;for(const k of SACKS)if(!k.got){const d=Math.hypot(k.x-player.x,k.z-player.z);if(d<bd){bd=d;b=k}}return b}
   if(ms.stage===3){if(inShop(player.x,player.z))return(ms.beers+basket.beer)<3?{x:SX+5.25,z:SZ+9.3}:{x:SX+6.2,z:SZ+2.4};return SHOP_DOOR}
   return null}
 let objT=0;
 function updMission(dt){
   if(!npc)return;
   updDJ();
+  if(ms.stage===10&&!dlg.on&&!player.dead){const px=player.veh?player.veh.x:player.x,pz=player.veh?player.veh.z:player.z;
+    for(const k of SACKS)if(!k.got&&Math.hypot(k.x-px,k.z-pz)<2.4){k.got=true;k.m.visible=false;ms.sacks++;note('Saco recogido '+ms.sacks+'/4');if(ms.sacks>=4){ms.stage=11;note('Llévaselos al ingeniero Rigo')}msSave()}}
+  if(npcC){npcC.t+=dt;if(!dlg.on||npc!==npcC)npcC.face+=wrapA(Math.PI-npcC.face)*Math.min(1,2*dt);
+    if(Math.hypot(npcC.x-player.x,npcC.z-player.z)<160){poseHuman(npcC.h,npcC.x,npcC.y,npcC.z,npcC.face,0,0,false,false,0,false,false,false);npcC.h.g.rotation.z=Math.sin(npcC.t*.9)*.03}}
   if(ms.stage===0&&player.veh&&!player.veh.isBike){ms.stage=1;msSave()}
   if(ms.stage===1&&!ms.met&&!player.veh&&!dlg.on&&!player.dead&&!esc.on&&Math.hypot(player.x-npc.x,player.z-npc.z)<2.2){ms.met=true;msSave();dlgStart(D0.concat(D1),showCard,true)}
   if(player.dead&&dlg.on&&(dlg.phase==='walk'||dlg.phase==='talk'||dlg.phase==='fadeout'))dlgEnd();
@@ -1894,6 +1908,10 @@ function updMission(dt){
       else if(ms.stage===0)tx='Sube al carro rojo que tienes al lado';
       else if(ms.stage===1)tx=d<30?(ms.met?'Baja del carro y habla con el hombre de la botella':'Baja del carro y párate en el rayo amarillo'):(ms.asked?'Vuelve con el hombre de la casa abandonada · ':'Ve a la casa abandonada · ')+d+' m';
       else if(ms.stage===3)tx=!inShop(player.x,player.z)?'Entra a la tienda · '+d+' m':((ms.beers+basket.beer)<3?'Ve a la refrigeradora y toma 3 cervezas':'Llévalas a la caja y paga');
+      else if(ms.stage===8)tx=d<30?'Baja del carro y habla con Don Chepe':'Don Chepe tiene un trabajo para ti · '+d+' m';
+      else if(ms.stage===9)tx=d<30?'Baja del carro y habla con el ingeniero Rigo':'Ve a la obra y busca al ingeniero Rigo · '+d+' m';
+      else if(ms.stage===10)tx='Recoge los sacos de cemento ('+ms.sacks+'/4)';
+      else if(ms.stage===11)tx=d<30?'Habla con el ingeniero Rigo':'Llévale los sacos al ingeniero Rigo · '+d+' m';
       else if(ms.stage===5)tx=d<30?'Baja del carro y habla con Don Chepe':'Don Chepe te necesita · '+d+' m';
       else if(ms.stage===6)tx=d<30?'Baja del carro y habla con Doña Lupe ($150)':'Ve al puesto de Doña Lupe, frente a la tienda · '+d+' m';
       else if(ms.stage===7)tx=d<30?'Baja del carro y dale la caja a Don Chepe':'Llévale la caja de herramientas a Don Chepe · '+d+' m';
@@ -2109,6 +2127,27 @@ $('chSkirt').onclick=()=>{CHAR.skirt=!CHAR.skirt;charUI()};
 $('charBtn').onclick=()=>{$('charM').style.display='flex';charUI()};
 $('chOk').onclick=()=>{$('charM').style.display='none';charSave()};
 if(CHAR.f||CHAR.skirt||CHAR.style)dressPlayer();
+
+/* ============ OBRA (mision 3) ============ */
+const SACKS=[];
+function buildSite(){
+  const g0=.18,L=[],O=0xf0801e;
+  L.push(boxG(56,.05,56,SIX,g0+.03,SIZ,0x8a6d4b));
+  for(const[x,z,w,d]of[[0,-28.5,57,.2],[-28.5,0,.2,57],[28.5,0,.2,57],[-16.5,28.5,23,.2],[16.5,28.5,23,.2]]){L.push(boxG(w,1.6,d,SIX+x,g0+.8,SIZ+z,O));addCol(SIX+x-w/2,SIX+x+w/2,SIZ+z-d/2-.2,SIZ+z+d/2+.2,2)}
+  for(const dx of[-9,9])for(const dz of[-14,-2]){L.push(boxG(1.2,10,1.2,SIX+dx,g0+5,SIZ+dz,0xa9a69e));addCol(SIX+dx-.7,SIX+dx+.7,SIZ+dz-.7,SIZ+dz+.7,10)}
+  L.push(boxG(20,.6,14,SIX,g0+4.8,SIZ-8,0xb9b6ae),boxG(20,.6,14,SIX,g0+9.6,SIZ-8,0xb9b6ae),boxG(18,3,.5,SIX,g0+1.5,SIZ-14.3,0xc9c4b6));addCol(SIX-9,SIX+9,SIZ-14.6,SIZ-14,3);
+  L.push(boxG(1.6,28,1.6,SIX+22,g0+14,SIZ-20,0xf2c200),boxG(26,1.2,1.4,SIX+16,g0+28.4,SIZ-20,0xf2c200),boxG(3,2.4,2.4,SIX+22,g0+27,SIZ-20,0x2b2b2b),boxG(3,3,2,SIX+31,g0+28,SIZ-20,0x555555),boxG(.12,6,.12,SIX+8,g0+25,SIZ-20,0x222222),boxG(1.2,.5,1.2,SIX+8,g0+21.8,SIZ-20,0xd23a2a));addCol(SIX+21,SIX+23,SIZ-21,SIZ-19,28);
+  L.push(boxG(7,3.2,3.4,SIX-14,g0+1.6,SIZ+19,0xd9d5c8),boxG(7.4,.3,3.8,SIX-14,g0+3.3,SIZ+19,0x555a60),boxG(1.4,2,.1,SIX-14,g0+1,SIZ+17.2,0x7a5a3a),boxG(1.6,1,.1,SIX-11.5,g0+2,SIZ+17.2,0x6fb7e8));addCol(SIX-17.5,SIX-10.5,SIZ+17.3,SIZ+20.7,3.4);
+  L.push(boxG(2,1.2,2,SIX+4,g0+.6,SIZ+10,0xe05a2b),cylG(1.1,1.6,SIX+4,g0+1.9,SIZ+10,0xe05a2b),boxG(.3,.3,2.2,SIX+4.8,g0+2.8,SIZ+10,0x333333));addCol(SIX+2.8,SIX+5.2,SIZ+8.8,SIZ+11.2,2.6);
+  for(let r=0;r<3;r++)for(let k=0;k<4-r;k++)L.push(boxG(.9,.4,.55,SIX+16+k*.95+r*.4,g0+.2+r*.42,SIZ+22,0xd8d0b8));
+  L.push(boxG(6,2.6,2.4,SIX-20,g0+1.3,SIZ-4,0x2e6fb5));addCol(SIX-23,SIX-17,SIZ-5.2,SIZ-2.8,2.6);
+  scene.add(mk(L));
+  for(const[dx,dz]of[[-15,-5],[14,-12],[-8,-22],[16,8]]){const m=mk([boxG(.9,.4,.55,0,.38,0,0xd8d0b8),boxG(.5,.1,.3,0,.62,0,0xc4a96b),boxG(.1,3.2,.1,0,1.8,0,0xffd23f),boxG(.7,.4,.1,.35,3.1,0,0xffd23f)]);
+    m.position.set(SIX+dx,0,SIZ+dz);scene.add(m);SACKS.push({x:SIX+dx,z:SIZ+dz,m,got:false})}
+  const h=buildHuman({skin:0xc99a74,shirt:0xe8a317,pants:0x3a4a5a,hair:0x2a1a14});
+  h.g.add(mk([boxG(.5,.14,.5,0,1.93,0,0xf4c20d),boxG(.56,.04,.56,0,1.86,0,0xf4c20d)]));
+  npcC={h,x:SITE_AT.x,z:SITE_AT.z,y:.18,face:Math.PI,t:Math.random()*6,name:'ING. RIGO'};addCol(SITE_AT.x-.4,SITE_AT.x+.4,SITE_AT.z-.4,SITE_AT.z+.4,2)}
+buildSite();
 /* ============ GUARDADO ============ */
 let hasSave=false,saveObj=null,lastV=null;
 try{saveObj=JSON.parse(localStorage.getItem('ca:save')||'null');hasSave=!!(saveObj&&isFinite(saveObj.x)&&isFinite(saveObj.z))}catch(e){saveObj=null}
@@ -2120,6 +2159,7 @@ function saveGame(){
 function loadGame(){
   // la mision en curso se reinicia al volver; lo ya pagado se devuelve
   let msg='',refund=0;
+  if(ms.stage>=9&&ms.stage<=11){ms.stage=8;ms.sacks=0;msSave();msg='La misión se reinició'}
   if(ms.stage>=1&&ms.stage<=4||ms.stage===6||ms.stage===7){
     refund=(ms.stage===3||ms.stage===4?ms.beers*10:0)+(ms.stage===7?150:0);
     ms.stage=ms.stage<=4?0:5;ms.asked=false;ms.met=false;ms.beers=0;for(const k in basket)basket[k]=0;msSave();
