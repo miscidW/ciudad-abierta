@@ -232,7 +232,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v21</div>
+  <div id="ver">v21.1</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1457,7 +1457,7 @@ function updHUD(dt){
   if(wanted.stars!==lastStars){starsEl.innerHTML=s;lastStars=wanted.stars}
   starsEl.className=wanted.stars>0?'flash':'';
   let h='';
-  if(!player.veh){const ma=mAct(),v=ma?null:nearestVeh(5);if(ma)h=(isTouch?'':'E · ')+(({talk:'hablar con el hombre',pay:'pagar en caja ($'+basketTotal()+')',fridge:'abrir la refrigeradora',snack:'ver las botanas'})[ma]);else if(v)h=(isTouch?'':'E · ')+(v.isBike?'subir a la moto':v.police?'robar patrulla':v.occ?'robar auto':'subir al auto');
+  if(!player.veh){const ma=mAct(),v=ma?null:nearestVeh(5);if(ma)h=(isTouch?'':'E · ')+(({stall:'comprarle a Doña Lupe',talk:'hablar con el hombre',pay:'pagar en caja ($'+basketTotal()+')',fridge:'abrir la refrigeradora',snack:'ver las botanas'})[ma]);else if(v)h=(isTouch?'':'E · ')+(v.isBike?'subir a la moto':v.police?'robar patrulla':v.occ?'robar auto':'subir al auto');
     else if(inWater(player.x,player.z)&&player.y<0)h='Nadando';else if(player.climbing)h='Trepando…';else if(player.glide)h='Planeando';}
   else h=(isTouch?'':'E · ')+(garageOK(player.veh)?'personalizar el carro':djOK(player.veh)?'aceptar reparto':'bajar');
   hintEl.textContent=h;hintEl.classList.toggle('show',!!h&&!wheelOpen);
@@ -1471,7 +1471,7 @@ function updHUD(dt){
       else if(k==='garage')u.innerHTML=A+'<path d="M14.7 6.3a4 4 0 00-5.4 5.2L4 16.8 7.2 20l5.3-5.3a4 4 0 005.2-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>';
       else if(k==='car')u.innerHTML=A+'<path d="M3 15v-3l2-5h14l2 5v3"/><path d="M3 12h18"/><rect x="2.5" y="15" width="19" height="3" rx="1"/><circle cx="7" cy="18" r="1.6" fill="#fff"/><circle cx="17" cy="18" r="1.6" fill="#fff"/></svg>';
       else if(k==='talk')u.innerHTML=A+'<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg>';
-      else if(k==='snack')u.innerHTML=A+'<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 016 0"/></svg>';
+      else if(k==='snack'||k==='stall')u.innerHTML=A+'<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 016 0"/></svg>';
       else if(k==='fridge')u.innerHTML=A+'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 11h12M9 6v2M9 14v3"/></svg>';
       else if(k==='pay')u.innerHTML=A+'<circle cx="12" cy="12" r="8"/><path d="M14.5 9.2c-.6-.8-1.5-1.1-2.5-1.1-1.4 0-2.4.7-2.4 1.8 0 2.6 5 1.2 5 3.9 0 1.1-1 1.9-2.6 1.9-1.1 0-2.1-.4-2.7-1.2M12 6.5v11"/></svg>';
       else if(k==='bike')u.innerHTML=A+'<circle cx="5.5" cy="16.5" r="3.2"/><circle cx="18.5" cy="16.5" r="3.2"/><path d="M5.5 16.5l4-6h5l4 6M9.5 10.5l-1-3h-2M14.5 10.5l1.5-3h2.5"/></svg>'}}$('bJump').textContent=player.veh?'FRENO':'SALTAR';
@@ -1663,21 +1663,26 @@ function updShop(dt){
     if(inShop(player.x,player.z))cashier.face+=wrapA(Math.atan2(player.x-cashier.x,player.z-cashier.z)-cashier.face)*Math.min(1,3*dt);
     poseHuman(cashier.h,cashier.x,cashier.y,cashier.z,cashier.face,0,0,false,false,0,false,false,false)}}
 function inShop(x,z){return x>SX-10.5&&x<SX+10.5&&z>SZ+.3&&z<SZ+11.7}
-const SHOP_ITEMS={beer:{n:'Cerveza',p:10},soda:{n:'Refresco',p:3},chips:{n:'Botana',p:5},candy:{n:'Dulce',p:2},cookies:{n:'Galletas',p:2},gummies:{n:'Gomitas Guts',p:2},milk:{n:'Leche',p:3}};
-const ZONE_ITEMS={fridge:['beer','soda','milk'],snack:['cookies','gummies','chips','candy']};
+const SHOP_ITEMS={beer:{n:'Cerveza',p:10},soda:{n:'Refresco',p:3},chips:{n:'Botana',p:5},candy:{n:'Dulce',p:2},cookies:{n:'Galletas',p:2},gummies:{n:'Gomitas Guts',p:2},milk:{n:'Leche',p:3},pupusa:{n:'Pupusa revuelta',p:2},tortilla:{n:'Tortillas (2)',p:1}};
+const ZONE_ITEMS={fridge:['beer','soda','milk'],stall:['pupusa','tortilla'],snack:['cookies','gummies','chips','candy']};
 const basket={beer:0,soda:0,chips:0,candy:0,cookies:0,gummies:0,milk:0};
 function basketTotal(){let t=0;for(const k in basket)t+=basket[k]*SHOP_ITEMS[k].p;return t}
+let shopMode='';
 function openShop(z){
   dlg.on=true;dlg.phase='shop';document.body.classList.add('talking');input.use=false;
-  $('shT').textContent=z==='fridge'?'REFRIGERADORA':'BOTANAS Y DULCES';
+  shopMode=z;$('shT').textContent=z==='fridge'?'REFRIGERADORA':z==='stall'?'PUESTO DE DOÑA LUPE':'BOTANAS Y DULCES';$('shAdd').textContent=z==='stall'?'COMPRAR':'AGREGAR A LA CANASTA';
   const rows=$('shRows');rows.innerHTML='';
   for(const id of ZONE_ITEMS[z]){const it=SHOP_ITEMS[id],r=document.createElement('div');r.className='shr';r.dataset.id=id;
-    r.innerHTML='<span>'+it.n+' · $'+it.p+'</span><span class="qq"><button class="q" data-d="-1">−</button><b>'+basket[id]+'</b><button class="q" data-d="1">+</button></span>';rows.appendChild(r)}
+    r.innerHTML='<span>'+it.n+' · $'+it.p+'</span><span class="qq"><button class="q" data-d="-1">−</button><b>'+(z==='stall'?0:basket[id])+'</b><button class="q" data-d="1">+</button></span>';rows.appendChild(r)}
   $('shopui').style.display='flex'}
 function closeShop(){$('shopui').style.display='none';dlg.on=false;dlg.phase='';document.body.classList.remove('talking');input.use=false;input.jump=false}
 $('shRows').addEventListener('click',e=>{const b=e.target.closest('.q');if(!b)return;const n=b.parentNode.querySelector('b');n.textContent=Math.max(0,Math.min(9,(+n.textContent)+(+b.dataset.d)))});
 $('shNo').addEventListener('click',closeShop);
 $('shAdd').addEventListener('click',()=>{
+  if(shopMode==='stall'){let t=0,heal=0;for(const r of $('shRows').children){const q=+r.querySelector('b').textContent,id=r.dataset.id;t+=q*SHOP_ITEMS[id].p;heal+=q*(id==='pupusa'?25:10)}
+    closeShop();if(!t){note('No pediste nada');return}
+    if(player.money<t){note('No te alcanza el dinero ($'+t+')');return}
+    player.money-=t;player.hp=Math.min(100,player.hp+heal);note('Doña Lupe: ¡Buen provecho! Pagaste $'+t+' · +'+heal+' de vida');return}
   for(const r of $('shRows').children)basket[r.dataset.id]=+r.querySelector('b').textContent;
   closeShop();const t=basketTotal();
   note(t>0?'En la canasta: $'+t+' · llévalo a la caja':'Canasta vacía');
@@ -1837,6 +1842,7 @@ function mAct(){
   if(((ms.stage===1&&ms.met)||ms.stage===4||ms.stage===5||ms.stage===7||ms.stage===8)&&Math.hypot(player.x-npcA.x,player.z-npcA.z)<3.8&&Math.abs(player.y-npcA.y)<2)return 'talk';
   if((ms.stage===9||ms.stage===11)&&npcC&&Math.hypot(player.x-npcC.x,player.z-npcC.z)<3.8&&Math.abs(player.y-npcC.y)<2)return 'talk';
   if(ms.stage===6&&npcB&&Math.hypot(player.x-npcB.x,player.z-npcB.z)<3.8&&Math.abs(player.y-npcB.y)<2)return 'talk';
+  if(npcB&&ms.stage!==6&&Math.hypot(player.x-npcB.x,player.z-npcB.z)<3.6&&Math.abs(player.y-npcB.y)<2)return 'stall';
   if(inShop(player.x,player.z)){const x=player.x-SX,z=player.z-SZ;
     if(Math.hypot(x-6.2,z-2.4)<2.7)return 'pay';
     if(x>.2&&x<10.4&&z>8.2&&z<10.3)return 'fridge';
