@@ -78,6 +78,17 @@ body.touch .tb{display:flex}
 #jb{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid var(--line);background:rgba(255,255,255,.06);display:none;pointer-events:none;z-index:14}
 #jk{position:fixed;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.35);display:none;pointer-events:none;z-index:14}
 #ver{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));font:600 13px/1 system-ui,sans-serif;color:#fff;opacity:.6;letter-spacing:.5px;pointer-events:none}
+#charBtn{position:absolute;top:max(12px,env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--glass);color:#fff;font-size:24px;line-height:1;padding:0;z-index:3}
+#charM{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);padding:10px}
+#charM .cbox{display:flex;gap:14px;max-height:100%;width:min(620px,100%);background:#0d1117;border:2px solid var(--line);border-radius:16px;padding:12px;color:#fff}
+#charM canvas{flex:0 0 auto;height:min(300px,70vh);width:auto;border-radius:12px;align-self:center}
+#charM .copt{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;max-height:calc(100vh - 44px)}
+#charM h2{margin:0 0 6px;font-size:18px;letter-spacing:2px}#charM h4{margin:8px 0 4px;font-size:12px;letter-spacing:1px;opacity:.8}
+#charM .chr{display:flex;flex-wrap:wrap;gap:6px}
+#charM button{border:2px solid var(--line);background:#1d2733;color:#fff;border-radius:9px;padding:7px 11px;font:700 12px var(--font);min-height:36px}
+#charM button.on{border-color:#ffd23f;box-shadow:0 0 0 2px #ffd23f55}
+#charM button.sw{width:36px;min-width:36px;padding:0}
+#charM #chOk{width:100%;margin-top:12px;background:var(--accent);padding:11px}
 #gear{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--glass);color:#fff;font-size:26px;line-height:1;padding:0;cursor:pointer;z-index:2}
 #ctlm{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);padding:16px}
 #ctlm.show{display:flex}
@@ -213,9 +224,15 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <button class="tb" id="bRun">CORRER</button>
 
 <!-- VERSION: grande = entero (12, 13), pequeño = decimal (12.1, 12.2). Cambiar en #ver y en sw.js -->
+<div id="charM"><div class="cbox"><canvas id="chPrev" width="190" height="320"></canvas><div class="copt"><h2>TU PERSONAJE</h2>
+<div class="chr"><button id="chM" class="on">HOMBRE</button><button id="chF">MUJER</button></div>
+<h4>Piel</h4><div class="chr" id="chSk"></div><h4>Peinado</h4><div class="chr" id="chSt"></div><h4>Color de pelo</h4><div class="chr" id="chHc"></div>
+<h4>Camiseta</h4><div class="chr" id="chSh"></div><h4>Pantalón</h4><div class="chr" id="chPa"></div><div class="chr"><button id="chSkirt" class="ch">Falda</button></div>
+<button id="chOk">LISTO</button></div></div></div>
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
-  <div id="ver">v19.1</div>
+  <button id="charBtn" aria-label="Tu personaje">👤</button>
+  <div id="ver">v20</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -833,13 +850,28 @@ function alarm(x,z,r,thr){for(const p of peds){if(!p.active||p.dead||p.cop)conti
 /* ============ PEATONES Y POLICIAS ============ */
 const SKINS=[0xf1c9a5,0xe0ac82,0xc68a62,0x8d5a3b,0x6b4429],SHIRTS=[0xd9534f,0x5bc0de,0xf0ad4e,0x5cb85c,0xffffff,0x9b59b6,0x34495e,0xe84393,0x1abc9c],PANTS=[0x2c3e50,0x34495e,0x7f8c8d,0x4a3b2a,0x1b1b1b,0x3d5a80];
 function limb(w,h,color,x,y){const m=mk([boxG(w,h,w,0,-h/2,0,color)]);m.position.set(x,y,0);return m}
+function humanParts(o){
+  const f=!!o.f,sk=!!o.skirt,tw=f?.54:.62,hc=o.hair||0x2b2118,st=o.style|0;
+  const bl=[boxG(tw,.72,.34,0,1.16,0,o.shirt),sphG(.21,0,1.7,0,o.skin)];
+  if(sk)bl.push(boxG(.66,.36,.42,0,.78,0,o.pants));
+  if(o.cap)bl.push(boxG(.46,.1,.5,0,1.86,.05,0x101828),boxG(.4,.1,.4,0,1.93,0,0x101828));
+  else if(!f){
+    if(st===0)bl.push(boxG(.4,.1,.4,0,1.88,0,hc));
+    else if(st===2)bl.push(boxG(.1,.2,.38,0,1.93,0,hc),boxG(.3,.05,.34,0,1.86,0,hc));
+    else if(st===3)bl.push(boxG(.48,.17,.46,0,1.9,0,hc),boxG(.06,.2,.3,-.23,1.74,0,hc),boxG(.06,.2,.3,.23,1.74,0,hc));
+  }else{
+    bl.push(boxG(.46,.12,.46,0,1.88,0,hc),boxG(.46,.1,.1,0,1.84,.2,hc));
+    if(st===0)bl.push(boxG(.44,.66,.12,0,1.5,-.2,hc),boxG(.06,.5,.3,-.23,1.58,-.03,hc),boxG(.06,.5,.3,.23,1.58,-.03,hc));
+    else if(st===1)bl.push(boxG(.44,.3,.12,0,1.68,-.2,hc),boxG(.06,.26,.3,-.23,1.7,-.03,hc),boxG(.06,.26,.3,.23,1.7,-.03,hc));
+    else if(st===2)bl.push(boxG(.12,.12,.12,0,1.82,-.26,hc),boxG(.1,.44,.1,0,1.56,-.3,hc));
+    else bl.push(boxG(.08,.5,.08,-.2,1.52,-.12,hc),boxG(.08,.5,.08,.2,1.52,-.12,hc),boxG(.44,.1,.12,0,1.74,-.2,hc));
+  }
+  const lc=sk?o.skin:o.pants,aw=f?.17:.2;
+  return {body:mk(bl),legL:limb(.27,.8,lc,-.15,.8),legR:limb(.27,.8,lc,.15,.8),armL:limb(aw,.7,o.shirt,-(tw/2+.11),1.5),armR:limb(aw,.7,o.shirt,tw/2+.11,1.5)}}
 function buildHuman(o){
-  const g=new THREE.Group();
-  const bl=[boxG(.62,.72,.34,0,1.16,0,o.shirt),sphG(.21,0,1.7,0,o.skin)];
-  if(o.cap)bl.push(boxG(.46,.1,.5,0,1.86,.05,0x101828),boxG(.4,.1,.4,0,1.93,0,0x101828));else bl.push(boxG(.4,.1,.4,0,1.88,0,o.hair||0x2b2118));
-  const body=mk(bl),legL=limb(.27,.8,o.pants,-.15,.8),legR=limb(.27,.8,o.pants,.15,.8),armL=limb(.2,.7,o.shirt,-.42,1.5),armR=limb(.2,.7,o.shirt,.42,1.5);
-  g.add(body,legL,legR,armL,armR);scene.add(g);
-  return {g,body,legL,legR,armL,armR}}
+  const g=new THREE.Group(),p=humanParts(o);
+  g.add(p.body,p.legL,p.legR,p.armL,p.armR);scene.add(g);
+  return {g,body:p.body,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR}}
 /* --- armas --- */
 const WEAPONS=[
   {n:'PUÑOS',melee:true,rate:.42,dmg:14,range:2.4,tip:0},
@@ -1093,7 +1125,9 @@ function manageCops(dt){
   copTimer=1}
 
 /* ============ JUGADOR ============ */
-const human=buildHuman({skin:0xe0ac82,shirt:0xf2f2f2,pants:0x2d3a55,hair:0x2b2118});
+const CHAR_DEF={f:false,skin:0xe0ac82,shirt:0xf2f2f2,pants:0x2d3a55,hair:0x2b2118,style:0,skirt:false};
+const CHAR=Object.assign({},CHAR_DEF);try{Object.assign(CHAR,JSON.parse(localStorage.getItem('ca:char')||'{}'))}catch(e){}
+const human=buildHuman(CHAR);
 const wMeshes=[];const holder=new THREE.Group();holder.rotation.x=Math.PI/2;holder.position.set(0,-.62,0);human.armR.add(holder);
 for(let i=0;i<WEAPONS.length;i++){const m=weaponMesh(i);wMeshes.push(m);if(m)holder.add(m)}
 const flash=new THREE.Mesh(new THREE.SphereGeometry(.18,6,5),new THREE.MeshBasicMaterial({color:0xffe27a}));flash.visible=false;scene.add(flash);
@@ -2037,6 +2071,44 @@ function closeGarage(pay){
   $('garage').style.display='none';gar.on=false;dlg.on=false;dlg.phase='';v.hb=0;document.body.classList.remove('talking');input.use=false;input.jump=false;saveGame()}
 $('garOk').addEventListener('click',()=>closeGarage(true));$('garNo').addEventListener('click',()=>closeGarage(false));
 buildGarage();
+
+/* ============ TU PERSONAJE ============ */
+function dressPlayer(){
+  const h=human,p=humanParts(CHAR),ho=holder;
+  for(const k of['body','legL','legR','armL','armR']){h.g.remove(h[k]);if(h[k].geometry)h[k].geometry.dispose()}
+  h.body=p.body;h.legL=p.legL;h.legR=p.legR;h.armL=p.armL;h.armR=p.armR;h.g.add(p.body,p.legL,p.legR,p.armL,p.armR);h.armR.add(ho)}
+const CH_SK=[0xf1c9a5,0xe0ac82,0xc68a62,0x8d5a3b,0x6b4429],CH_SH=[0xf2f2f2,0xd9534f,0x5bc0de,0xf0ad4e,0x5cb85c,0x9b59b6,0x34495e,0xe84393,0x1abc9c,0x111111],CH_PA=[0x2d3a55,0x2c3e50,0x7f8c8d,0x4a3b2a,0x1b1b1b,0x3d5a80,0xc0392b,0xe8d9b0],CH_HC=[0x2b2118,0x111111,0x6b4a2a,0xb08a4a,0xd9534f,0xe8e8e8];
+const CH_STY={m:['Corto','Pelón','Cresta','Rizado'],f:['Larga','Media','Coleta','Trenzas']};
+function charDraw(){
+  const cv=$('chPrev'),x=cv.getContext('2d'),C=CHAR,hx=n=>'#'+('000000'+n.toString(16)).slice(-6),W=cv.width,H=cv.height;
+  x.clearRect(0,0,W,H);x.fillStyle='rgba(255,255,255,.07)';x.fillRect(0,0,W,H);
+  const cx=W/2,u=H/210,R=(a,b,w,h,c)=>{x.fillStyle=hx(c);x.fillRect(cx+a*u,b*u,w*u,h*u)},f=C.f;
+  const tw=f?50:58;
+  // pelo de atras
+  if(f){if(C.style===0)R(-24,34,48,90,C.hair);else if(C.style===1)R(-24,34,48,52,C.hair);else if(C.style===2)R(-6,100,12,50,C.hair);else{R(-30,60,10,70,C.hair);R(20,60,10,70,C.hair)}}
+  R(-tw/2-16,86,15,68,C.shirt);R(tw/2+1,86,15,68,C.shirt);
+  R(-tw/2-16,152,15,12,C.skin);R(tw/2+1,152,15,12,C.skin);
+  R(-tw/2,82,tw,70,C.shirt);
+  const lc=C.skirt&&f?C.skin:C.pants;R(-24,150,22,50,lc);R(2,150,22,50,lc);if(C.skirt&&f)R(-30,148,60,34,C.pants);
+  x.fillStyle=hx(C.skin);x.beginPath();x.arc(cx,60*u,24*u,0,7);x.fill();
+  x.fillStyle='#222';x.fillRect(cx-9*u,58*u,4*u,5*u);x.fillRect(cx+5*u,58*u,4*u,5*u);
+  if(!f){if(C.style===0)R(-22,34,44,10,C.hair);else if(C.style===2){R(-6,24,12,18,C.hair);R(-18,36,36,6,C.hair)}else if(C.style===3){R(-26,28,52,18,C.hair);R(-26,40,6,20,C.hair);R(20,40,6,20,C.hair)}}
+  else{R(-26,34,52,14,C.hair);R(-26,38,52,8,C.hair);if(C.style===2)R(-6,26,12,12,C.hair)}}
+function chSw(id,arr,key,fn){const r=$(id);r.innerHTML='';arr.forEach(c=>{const b=document.createElement('button');b.className='sw'+(CHAR[key]===c?' on':'');b.style.background='#'+('000000'+c.toString(16)).slice(-6);b.onclick=()=>{CHAR[key]=c;fn()};r.appendChild(b)})}
+function charUI(){
+  const f=CHAR.f;
+  $('chM').className=f?'':'on';$('chF').className=f?'on':'';
+  chSw('chSk',CH_SK,'skin',charUI);chSw('chSh',CH_SH,'shirt',charUI);chSw('chPa',CH_PA,'pants',charUI);chSw('chHc',CH_HC,'hair',charUI);
+  const st=$('chSt');st.innerHTML='';(f?CH_STY.f:CH_STY.m).forEach((n,i)=>{const b=document.createElement('button');b.className='ch'+(CHAR.style===i?' on':'');b.textContent=n;b.onclick=()=>{CHAR.style=i;charUI()};st.appendChild(b)});
+  $('chSkirt').style.display=f?'inline-block':'none';$('chSkirt').className='ch'+(CHAR.skirt?' on':'');
+  charDraw()}
+function charSave(){try{localStorage.setItem('ca:char',JSON.stringify(CHAR))}catch(e){}dressPlayer()}
+$('chM').onclick=()=>{CHAR.f=false;CHAR.skirt=false;CHAR.style=0;charUI()};
+$('chF').onclick=()=>{CHAR.f=true;CHAR.style=0;charUI()};
+$('chSkirt').onclick=()=>{CHAR.skirt=!CHAR.skirt;charUI()};
+$('charBtn').onclick=()=>{$('charM').style.display='flex';charUI()};
+$('chOk').onclick=()=>{$('charM').style.display='none';charSave()};
+if(CHAR.f||CHAR.skirt||CHAR.style)dressPlayer();
 /* ============ GUARDADO ============ */
 let hasSave=false,saveObj=null;
 try{saveObj=JSON.parse(localStorage.getItem('ca:save')||'null');hasSave=!!(saveObj&&isFinite(saveObj.x)&&isFinite(saveObj.z))}catch(e){saveObj=null}
@@ -2088,7 +2160,7 @@ function tag(name){
 function remote(id){
   let r=MP.remotes.get(id);if(r)return r;
   const hs=MP.hellos.get(id)||{};
-  const h=buildHuman({skin:hs.skin||0xe0ac82,shirt:hs.shirt||0x5bc0de,pants:0x2d3a55,hair:0x2b2118});
+  const h=buildHuman(Object.assign({skin:hs.skin||0xe0ac82,shirt:hs.shirt||0x5bc0de,pants:0x2d3a55,hair:0x2b2118},hs.c||{}));
   const holder=new THREE.Group();holder.rotation.x=Math.PI/2;holder.position.set(0,-.62,0);h.armR.add(holder);
   const wm=[];for(let i=0;i<WEAPONS.length;i++){const m=weaponMesh(i);wm.push(m);if(m)holder.add(m)}
   const label=tag(hs.name||'Jugador');h.g.add(label);
@@ -2099,7 +2171,7 @@ function setName(id,hs){MP.hellos.set(id,hs);const r=MP.remotes.get(id);if(r&&r.
 function send(m,except,up){for(const [id,c] of MP.conns){if(id!==except&&c.open)try{c.send(m)}catch(e){}}}
 function handle(m,from){
   try{
-    if(m.t==='hello'){const hs={name:String(m.name||'Jugador').slice(0,12),shirt:m.shirt,skin:m.skin};const id=MP.host?from.peer:m.id;setName(id,hs);if(MP.host)send({t:'hello',id,...hs},from.peer);toast(hs.name+' entró a la ciudad');return}
+    if(m.t==='hello'){const hs={name:String(m.name||'Jugador').slice(0,12),shirt:m.shirt,skin:m.skin,c:m.c};const id=MP.host?from.peer:m.id;setName(id,hs);if(MP.host)send({t:'hello',id,...hs},from.peer);toast(hs.name+' entró a la ciudad');return}
     if(m.t==='bye'){const r=MP.remotes.get(m.id);if(r)toast(r.name+' salió');drop(m.id);return}
     if(m.t==='s'){const id=MP.host?from.peer:m.id;if(!id||id===MP.id)return;const r=remote(id);
       r.tx=m.x;r.ty=m.y;r.tz=m.z;r.tf=m.f;r.v=m.v;r.w=m.w;r.a=m.a;r.tw=m.tw;r.pu=m.pu;r.g=m.g;r.c=m.c;r.ve=m.ve||null;
@@ -2121,7 +2193,7 @@ function wire(c){
   const gone=()=>{MP.conns.delete(c.peer);if(MP.host){for(const v of vehicles)if(v.mpDrv===c.peer)releaseVeh(v);send({t:'bye',id:c.peer});const r=MP.remotes.get(c.peer);if(r)toast(r.name+' salió');drop(c.peer)}else{toast('El anfitrión cerró la sala');clientLeave();for(const id of [...MP.remotes.keys()])drop(id);MP.on=false;bar()}};
   c.on('close',gone);c.on('error',gone);
 }
-const me=()=>({name:MP.name,shirt:0xf2f2f2,skin:0xe0ac82});
+const me=()=>({name:MP.name,shirt:CHAR.shirt,skin:CHAR.skin,c:Object.assign({},CHAR)});
 function names(){MP.name=($('mpName').value.trim()||'Jugador').slice(0,12);try{localStorage.setItem('ca:name',MP.name)}catch(e){}}
 function dis(v){$('mpHost').disabled=v;$('mpJoin').disabled=v}
 const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
