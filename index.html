@@ -235,7 +235,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v25.2</div>
+  <div id="ver">v25.3</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -285,7 +285,7 @@ if(isTouch)document.body.classList.add('touch');
 const canvas=$('c');
 let GFX=0;try{GFX=Math.max(0,Math.min(3,+localStorage.getItem('ca:gfx')||0))}catch(e){}
 const renderer=new THREE.WebGLRenderer({canvas,antialias:GFX>0,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[isTouch?1.25:1.5,isTouch?1.75:2,isTouch?2:2.5,isTouch?2:2.5][GFX]));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[isTouch?1.25:1.5,isTouch?1.75:2,isTouch?2:2.5,isTouch?1.1:2.5][GFX]));
 {const gt=['Rápido: ideal para teléfonos lentos.','Bordes suaves, más nitidez y más distancia de visión.','Sombras reales, colores cinematográficos y máxima nitidez. Pide un teléfono potente.','Todo lo de Alto + sombras de edificios, textura y suciedad en las paredes, nubes y brillo del sol. Solo teléfonos muy potentes.'];
  document.querySelectorAll('#gfx button').forEach(b=>{const g=+b.dataset.g;
   b.style.cssText='flex:1;padding:9px 4px;border-radius:10px;border:1px solid '+(g===GFX?'#ffd23f':'var(--line)')+';background:'+(g===GFX?'rgba(255,210,63,.18)':'transparent')+';color:#fff;font:700 13px var(--font);letter-spacing:1px';
@@ -301,7 +301,7 @@ function resize(){renderer.setSize(window.innerWidth,window.innerHeight,false);c
 addEventListener('resize',resize);resize();
 const hemi=new THREE.HemisphereLight(0xdcecff,0x77705f,0.95);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d8,0.75);sun.position.set(300,500,200);scene.add(sun);
-if(GFX>1){sun.castShadow=true;sun.shadow.mapSize.set(GFX>2&&!isTouch?3072:2048,GFX>2&&!isTouch?3072:2048);const sc=sun.shadow.camera;sc.left=sc.bottom=-(GFX>2?95:75);sc.right=sc.top=(GFX>2?95:75);sc.near=10;sc.far=1500;sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;scene.add(sun.target)}
+if(GFX>1){sun.castShadow=true;sun.shadow.mapSize.set(GFX>2&&!isTouch?3072:2048,GFX>2&&!isTouch?3072:2048);const sc=sun.shadow.camera;const sr=GFX>2?(isTouch?80:95):75;sc.left=sc.bottom=-sr;sc.right=sc.top=sr;sc.near=10;sc.far=1500;sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;scene.add(sun.target)}
 
 /* ---- geometry helpers (merged, vertex coloured) ---- */
 const _col=new THREE.Color();
@@ -2018,7 +2018,7 @@ function gfxDetail(m){
 varying vec3 vWP;
 float gh(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float gn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(gh(i),gh(i+vec3(1,0,0)),f.x),mix(gh(i+vec3(0,1,0)),gh(i+vec3(1,1,0)),f.x),f.y),mix(mix(gh(i+vec3(0,0,1)),gh(i+vec3(1,0,1)),f.x),mix(gh(i+vec3(0,1,1)),gh(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>',`#include <color_fragment>
-{float n=gn(vWP*2.3)*.5+gn(vWP*8.0)*.3+gn(vWP*.13)*.5;diffuseColor.rgb*=(.78+n*.36)*mix(.84,1.,smoothstep(0.,7.,vWP.y));}`)}}
+{float n=gn(vWP*3.1)*.6+gn(vWP*.13)*.6;diffuseColor.rgb*=(.78+n*.36)*mix(.84,1.,smoothstep(0.,7.,vWP.y));}`)}}
 /* cielo ULTRA: nubes y brillo del sol */
 let ultraInit=false,uClouds=[],uGlare=null,uGrp=null;
 function ultraSky(dt,day,tw,sunUp){
@@ -2038,7 +2038,7 @@ let fpsT=0,fpsN=0,curPR=renderer.getPixelRatio();const maxPR=curPR,verBase=$('ve
 function adaptRes(raw){
   if(raw>.5)return;fpsT+=raw;fpsN++;
   if(fpsT>=1.5){const f=fpsN/fpsT;fpsT=fpsN=0;
-    if(GFX>0){let np=curPR;if(f<28)np=Math.max(.65,curPR-.2);else if(f>54)np=Math.min(maxPR,curPR+.1);
+    if(GFX>0){let np=curPR;if(f<28)np=Math.max(.8,curPR-.15);else if(f>54)np=Math.min(maxPR,curPR+.1);
       if(Math.abs(np-curPR)>.01){curPR=np;renderer.setPixelRatio(np);resize()}}
     fpsEl.textContent=Math.round(f)+' FPS'+(GFX>0?' · '+curPR.toFixed(2)+'x':'')+' · '+['NORMAL','MEDIO','ALTO','ULTRA'][GFX]}}
 /* ============ BUCLE ============ */
@@ -2049,7 +2049,7 @@ function frame(now){
   if(!started){orbit+=dt*.08;camera.position.set(Math.cos(orbit)*210,95,Math.sin(orbit)*210);camera.lookAt(0,30,0);renderer.render(scene,camera);return}
   adaptRes(raw);
   timeScale+=((wheelOpen?.15:1)-timeScale)*Math.min(1,10*dt);dt*=timeScale;
-  playerUpdate(dt);worldUpdate(dt);updCamera(dt);updHUD(dt);if(GFX>1)gfxShadows(dt);if(GFX>2){renderer.shadowMap.autoUpdate=false;if((gfxN=(gfxN+1)%(isTouch?3:2))===0)renderer.shadowMap.needsUpdate=true}
+  playerUpdate(dt);worldUpdate(dt);updCamera(dt);updHUD(dt);if(GFX>1)gfxShadows(dt);if(GFX>2){renderer.shadowMap.autoUpdate=false;if((gfxN=(gfxN+1)%(isTouch?4:2))===0)renderer.shadowMap.needsUpdate=true}
   drawMinimap();
   renderer.render(scene,camera);
 }
