@@ -235,7 +235,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v25.3</div>
+  <div id="ver">v25.4</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -2373,7 +2373,7 @@ let hasSave=false,saveObj=null,lastV=null;
 try{saveObj=JSON.parse(localStorage.getItem('ca:save')||'null');hasSave=!!(saveObj&&isFinite(saveObj.x)&&isFinite(saveObj.z))}catch(e){saveObj=null}
 function saveGame(){
   if(!started||player.dead||!isFinite(player.x))return;
-  try{const v=player.veh;if(v)lastV=v;const pk=(!v&&lastV&&!lastV.dead&&isFinite(lastV.x))?{type:lastV.type,x:lastV.x,z:lastV.z,h:lastV.h,col:lastV.col0!==undefined?lastV.col0:lastV.col,cu:lastV.cu||null}:null;const o={park:pk,x:v?v.x:player.x,y:v?0:player.y,z:v?v.z:player.z,face:player.face,yaw,hp:player.hp,money:player.money,weapon:player.weapon,
+  try{const v=player.veh;if(v)lastV=v;const pk=(!v&&lastV&&!lastV.dead&&isFinite(lastV.x))?{type:lastV.type,x:lastV.x,z:lastV.z,h:lastV.h,col:lastV.col0!==undefined?lastV.col0:lastV.col,cu:lastV.cu||null}:null;const o={tod,park:pk,x:v?v.x:player.x,y:v?0:player.y,z:v?v.z:player.z,face:player.face,yaw,hp:player.hp,money:player.money,weapon:player.weapon,
     veh:v?{type:v.type,x:v.x,z:v.z,h:v.h,col:v.col0!==undefined?v.col0:v.col,cu:v.cu||null}:null};
     localStorage.setItem('ca:save',JSON.stringify(o))}catch(e){}}
 function loadGame(){
@@ -2387,6 +2387,7 @@ function loadGame(){
     ms.stage=ms.stage<=4?0:5;ms.asked=false;ms.met=false;ms.beers=0;for(const k in basket)basket[k]=0;msSave();
     msg='La misión se reinició'+(refund?' · te devolvimos $'+refund:'')}
   if(hasSave&&saveObj){const o=saveObj;
+    if(isFinite(o.tod))tod=((o.tod%24)+24)%24;
     player.x=o.x;player.z=o.z;player.y=isFinite(o.y)?o.y:.18;player.face=o.face||0;if(isFinite(o.yaw))yaw=o.yaw;
     player.hp=clamp(o.hp||100,30,100);if(isFinite(o.money))player.money=o.money;
     if(isFinite(o.weapon))equip(o.weapon);
