@@ -235,7 +235,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v23</div>
+  <div id="ver">v23.1</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -736,7 +736,7 @@ function makeVeh(type,x,z,h,o){
         limb([sx*.22,1.58,-.2],[sx*.3,1.4,.2],.11,sh),limb([sx*.3,1.4,.2],[sx*.34,1.27,.6],.1,sh))}
     v.rider=mk(L);body.add(v.rider)}
   {const bm=new THREE.Mesh(BEAM_GEO,BEAM_MAT);bm.position.set(0,.22,T.len/2+7.5);bm.renderOrder=2;bm.frustumCulled=false;g.add(bm);v.beam=bm;
-   v.lamps=[];if(type!=='bike')for(const sx of[-1,1]){const l=new THREE.Mesh(LAMP_GEO,LAMP_MAT);l.position.set(sx*T.wid*.3,.68,T.len/2+.03);g.add(l);v.lamps.push(l)}}
+   v.lamps=[];for(const sx of(type==='bike'?[0]:[-1,1])){const l=new THREE.Mesh(LAMP_GEO,LAMP_MAT);if(type==='bike'){l.scale.set(.6,.9,1);l.position.set(0,.82,T.len/2+.05)}else l.position.set(sx*T.wid*.3,.68,T.len/2+.03);g.add(l);v.lamps.push(l)}}
   vehicles.push(v);syncVeh(v);return v}
 function syncVeh(v){const lon=!v.lo&&!v.dead;if(v.beam)v.beam.visible=lon;if(v.lamps)for(const l of v.lamps)l.material=lon?LAMP_MAT:LAMP_OFF;if(v.rider)v.rider.visible=v.occ&&!v.dead;v.g.position.set(v.x,v.sink||0,v.z);
   const kk=gameTime-v.kt;if(kk<1.1&&!v.isBike){const a=v.ka*Math.exp(-kk*4.5)*Math.sin(kk*20);v.g.rotation.set(a*.5,v.h,a,'YXZ')}else v.g.rotation.set(0,v.h,0,'YXZ');if(v.isBike)v.body.rotation.z=v.roll}
@@ -1555,7 +1555,7 @@ const BEAM_MAT=(()=>{const c=document.createElement('canvas');c.width=64;c.heigh
   return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0,fog:false})})();
 const BEAM_GEO=new THREE.PlaneGeometry(7,15).rotateX(-Math.PI/2);
 const LAMP_MAT=new THREE.MeshBasicMaterial({color:0xd8d8c8}),LAMP_OFF=new THREE.MeshBasicMaterial({color:0x4a4d52});
-const SPOT=new THREE.SpotLight(0xfff0c8,0,75,.55,.6,1);scene.add(SPOT,SPOT.target);
+const SPOT=new THREE.SpotLight(0xfff0c8,0,95,.62,.55,1);scene.add(SPOT,SPOT.target);
 const LAMP_GEO=new THREE.BoxGeometry(.4,.22,.1);
 /* ============ DIA Y NOCHE ============ */
 let tod=8;const DAY_SEC=720;
@@ -1577,9 +1577,9 @@ function updDayNight(dt){
   const cx=Math.cos(a)*.6,cy=s,cz=.35,l=Math.hypot(cx,cy,cz);
   sunDisc.position.set(camera.position.x+cx/l*850,camera.position.y+cy/l*850,camera.position.z+cz/l*850);sunDisc.visible=cy>-.05;
   moonDisc.position.set(camera.position.x-cx/l*850,camera.position.y-cy/l*850,camera.position.z-cz/l*850);moonDisc.visible=cy<.05;
-  {const pv=player.veh,on=!!pv&&!pv.lo&&!pv.dead;SPOT.intensity+=((on?(1-day)*3.2:0)-SPOT.intensity)*Math.min(1,8*dt);
+  {const pv=player.veh,on=!!pv&&!pv.lo&&!pv.dead;SPOT.intensity+=((on?.9+(1-day)*4.6:0)-SPOT.intensity)*Math.min(1,8*dt);
    if(on){const f=Math.sin(pv.h),c=Math.cos(pv.h);SPOT.position.set(pv.x+f*pv.T.len*.45,1.1,pv.z+c*pv.T.len*.45);SPOT.target.position.set(pv.x+f*40,0,pv.z+c*40);SPOT.target.updateMatrixWorld()}}
-  BEAM_MAT.opacity=(1-day)*.6;LAMP_MAT.color.setRGB(.85+.15*(1-day),.85+.15*(1-day),.78+.12*(1-day)).multiplyScalar(1+(1-day)*.2);
+  BEAM_MAT.opacity=.16+(1-day)*.55;LAMP_MAT.color.setRGB(.85+.15*(1-day),.85+.15*(1-day),.78+.12*(1-day)).multiplyScalar(1.25+(1-day)*.5);
   if(window.__lh){const n=1-day,L=window.__lh;L.LH.color.setRGB(.55+.45*n,.52+.43*n,.43+.2*n);L.GM.opacity=n*.95;L.PM.opacity=n*.55;
     L.HI.quaternion.copy(camera.quaternion);const mt=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(9,9,9);
     for(let i=0;i<L.HI.count;i++){L.HI.getMatrixAt(i,mt);mt.decompose(p,q,sc);mt.compose(p,camera.quaternion,sc);L.HI.setMatrixAt(i,mt)}L.HI.instanceMatrix.needsUpdate=true}
