@@ -235,7 +235,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v24</div>
+  <div id="ver">v25</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -262,7 +262,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
   <div id="mpStat">Crea una sala y pásale el código a tus amigos, o escribe el código de la sala de un amigo.</div>
 </div>
     <div style="font:700 12px var(--font);letter-spacing:2px;opacity:.7;margin:0 0 6px">GRÁFICOS</div>
-    <div id="gfx" style="display:flex;gap:6px;margin:0 0 4px"><button data-g="0">NORMAL</button><button data-g="1">MEDIO</button><button data-g="2">ALTO</button></div>
+    <div id="gfx" style="display:flex;gap:6px;margin:0 0 4px"><button data-g="0">NORMAL</button><button data-g="1">MEDIO</button><button data-g="2">ALTO</button><button data-g="3">ULTRA</button></div>
     <div id="gfxT" style="font:12px var(--font);opacity:.6;margin:0 0 12px"></div>
     <button id="go">JUGAR</button>
     <button id="newGame" style="display:none;margin-top:10px;width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:transparent;color:#fff;opacity:.7;font:600 13px var(--font);letter-spacing:1px">NUEVA PARTIDA</button>
@@ -283,10 +283,10 @@ const isTouch=(matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchsta
 if(isTouch)document.body.classList.add('touch');
 
 const canvas=$('c');
-let GFX=0;try{GFX=Math.max(0,Math.min(2,+localStorage.getItem('ca:gfx')||0))}catch(e){}
+let GFX=0;try{GFX=Math.max(0,Math.min(3,+localStorage.getItem('ca:gfx')||0))}catch(e){}
 const renderer=new THREE.WebGLRenderer({canvas,antialias:GFX>0,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[isTouch?1.25:1.5,isTouch?1.75:2,isTouch?2:2.5][GFX]));
-{const gt=['Rápido: ideal para teléfonos lentos.','Bordes suaves, más nitidez y más distancia de visión.','Sombras reales, colores cinematográficos y máxima nitidez. Pide un teléfono potente.'];
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[isTouch?1.25:1.5,isTouch?1.75:2,isTouch?2:2.5,isTouch?2:2.5][GFX]));
+{const gt=['Rápido: ideal para teléfonos lentos.','Bordes suaves, más nitidez y más distancia de visión.','Sombras reales, colores cinematográficos y máxima nitidez. Pide un teléfono potente.','Todo lo de Alto + sombras de edificios, textura y suciedad en las paredes, nubes y brillo del sol. Solo teléfonos muy potentes.'];
  document.querySelectorAll('#gfx button').forEach(b=>{const g=+b.dataset.g;
   b.style.cssText='flex:1;padding:9px 4px;border-radius:10px;border:1px solid '+(g===GFX?'#ffd23f':'var(--line)')+';background:'+(g===GFX?'rgba(255,210,63,.18)':'transparent')+';color:#fff;font:700 13px var(--font);letter-spacing:1px';
   b.onclick=()=>{try{localStorage.setItem('ca:gfx',g)}catch(e){}location.reload()}});
@@ -294,14 +294,14 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[isTouch?1.25:1.5,isT
 const scene=new THREE.Scene();
 const SKY=0x9ec9ee;
 scene.background=new THREE.Color(SKY);
-scene.fog=GFX?new THREE.Fog(SKY,GFX>1?260:220,GFX>1?900:760):new THREE.Fog(SKY,170,640);
-const camera=new THREE.PerspectiveCamera(65,1,0.3,GFX?1400:1000);
+scene.fog=GFX?new THREE.Fog(SKY,[0,220,260,330][GFX],[0,760,900,1150][GFX]):new THREE.Fog(SKY,170,640);
+const camera=new THREE.PerspectiveCamera(65,1,0.3,GFX?(GFX>2?1700:1400):1000);
 if(GFX>1){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap}
 function resize(){renderer.setSize(window.innerWidth,window.innerHeight,false);camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 const hemi=new THREE.HemisphereLight(0xdcecff,0x77705f,0.95);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d8,0.75);sun.position.set(300,500,200);scene.add(sun);
-if(GFX>1){sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=sc.bottom=-75;sc.right=sc.top=75;sc.near=10;sc.far=1500;sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;scene.add(sun.target)}
+if(GFX>1){sun.castShadow=true;sun.shadow.mapSize.set(GFX>2?3072:2048,GFX>2?3072:2048);const sc=sun.shadow.camera;sc.left=sc.bottom=-(GFX>2?95:75);sc.right=sc.top=(GFX>2?95:75);sc.near=10;sc.far=1500;sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;scene.add(sun.target)}
 
 /* ---- geometry helpers (merged, vertex coloured) ---- */
 const _col=new THREE.Color();
@@ -1589,6 +1589,7 @@ function updDayNight(dt){
   const cx=Math.cos(a)*.6,cy=s,cz=.35,l=Math.hypot(cx,cy,cz);
   sunDisc.position.set(camera.position.x+cx/l*850,camera.position.y+cy/l*850,camera.position.z+cz/l*850);sunDisc.visible=cy>-.05;
   moonDisc.position.set(camera.position.x-cx/l*850,camera.position.y-cy/l*850,camera.position.z-cz/l*850);moonDisc.visible=cy<.05;
+  if(GFX>2)ultraSky(dt,day,tw,cy>-.05);
   {const pv=player.veh,on=!!pv&&!pv.lo&&!pv.dead;SPOT.intensity+=((on?.9+(1-day)*4.6:0)-SPOT.intensity)*Math.min(1,8*dt);
    if(on){const f=Math.sin(pv.h),c=Math.cos(pv.h);SPOT.position.set(pv.x+f*pv.T.len*.45,1.1,pv.z+c*pv.T.len*.45);SPOT.target.position.set(pv.x+f*40,0,pv.z+c*40);SPOT.target.updateMatrixWorld()}}
   BEAM_MAT.opacity=.16+(1-day)*.55;LAMP_MAT.color.setRGB(.85+.15*(1-day),.85+.15*(1-day),.78+.12*(1-day)).multiplyScalar(1.25+(1-day)*.5);
@@ -1997,17 +1998,40 @@ function updMission(dt){
 }
 
 /* ============ SOMBRAS (graficos ALTO) ============ */
-let gsT=0,gsInit=false;
+let gsT=0,gsInit=false,gfxN=0;
 function gfxShadows(dt){
   gsT-=dt;if(gsT>0)return;gsT=.7;
   scene.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;
     const m=o.material;if(!m||m.isMeshBasicMaterial||m.transparent&&m.opacity<.9)return;
     const n=o.geometry.attributes.position.count;
     if(!o.receiveShadow){o.receiveShadow=true;m.needsUpdate=true}
+    if(GFX>2&&m.isMeshLambertMaterial&&!m.userData.gx){m.userData.gx=1;gfxDetail(m);m.needsUpdate=true}
+    if(GFX>2&&n>=4000&&!o.userData.gc){o.userData.gc=1;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();if(g.boundingBox.max.y-g.boundingBox.min.y>3)o.castShadow=true}
     if(n<4000){
       o.getWorldPosition(_gp);const d=Math.abs(_gp.x-player.x)+Math.abs(_gp.z-player.z);o.castShadow=d<170&&o.visible}});
   gsInit=true}
 const _gp=new THREE.Vector3();
+function gfxDetail(m){
+  m.onBeforeCompile=sh=>{
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vWP;
+float gh(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float gn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(gh(i),gh(i+vec3(1,0,0)),f.x),mix(gh(i+vec3(0,1,0)),gh(i+vec3(1,1,0)),f.x),f.y),mix(mix(gh(i+vec3(0,0,1)),gh(i+vec3(1,0,1)),f.x),mix(gh(i+vec3(0,1,1)),gh(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>',`#include <color_fragment>
+{float n=gn(vWP*2.3)*.5+gn(vWP*8.0)*.3+gn(vWP*.13)*.5;diffuseColor.rgb*=(.78+n*.36)*mix(.84,1.,smoothstep(0.,7.,vWP.y));}`)}}
+/* cielo ULTRA: nubes y brillo del sol */
+let ultraInit=false,uClouds=[],uGlare=null,uGrp=null;
+function ultraSky(dt,day,tw,sunUp){
+  if(!ultraInit){ultraInit=true;
+    const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.5,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
+    const tx=new THREE.CanvasTexture(c);uGrp=new THREE.Group();scene.add(uGrp);
+    for(let i=0;i<26;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false,fog:false,opacity:.6}));
+      const a=Math.random()*TAU,r=250+Math.random()*750;sp.position.set(Math.cos(a)*r,250+Math.random()*130,Math.sin(a)*r);const w=240+Math.random()*260;sp.scale.set(w,w*.38,1);sp.renderOrder=-1;uGrp.add(sp);uClouds.push(sp)}
+    uGlare=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,color:0xffe2a0,opacity:0}));uGlare.scale.set(420,420,1);scene.add(uGlare)}
+  uGrp.position.set(camera.position.x,0,camera.position.z);
+  for(const sp of uClouds){sp.position.x+=5*dt;if(sp.position.x>1000)sp.position.x-=2000;
+    sp.material.opacity=.12+.5*day;sp.material.color.setRGB(.3+.7*day+tw*.35,.32+.68*day+tw*.05,.4+.6*day-tw*.1)}
+  uGlare.position.copy(sunDisc.position);uGlare.visible=sunUp;uGlare.material.opacity=Math.max(0,day*.55+tw*.25)}
 /* ============ BUCLE ============ */
 let last=performance.now(),orbit=0;
 function frame(now){
@@ -2015,7 +2039,7 @@ function frame(now){
   let dt=Math.min((now-last)/1000,1/20);last=now;
   if(!started){orbit+=dt*.08;camera.position.set(Math.cos(orbit)*210,95,Math.sin(orbit)*210);camera.lookAt(0,30,0);renderer.render(scene,camera);return}
   timeScale+=((wheelOpen?.15:1)-timeScale)*Math.min(1,10*dt);dt*=timeScale;
-  playerUpdate(dt);worldUpdate(dt);updCamera(dt);updHUD(dt);if(GFX>1)gfxShadows(dt);
+  playerUpdate(dt);worldUpdate(dt);updCamera(dt);updHUD(dt);if(GFX>1)gfxShadows(dt);if(GFX>2){renderer.shadowMap.autoUpdate=false;if((gfxN=(gfxN+1)%2)===0)renderer.shadowMap.needsUpdate=true}
   drawMinimap();
   renderer.render(scene,camera);
 }
