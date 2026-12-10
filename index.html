@@ -235,7 +235,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v26.1</div>
+  <div id="ver">v26.2</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1035,7 +1035,7 @@ function copBrain(p,dt){
 }
 const _m={mx:0,mz:0};
 const _origUpd=pedUpdate;
-function losClear(ax,ay,az,bx,by,bz){const d=Math.hypot(bx-ax,bz-az);for(let t=2;t<d;t+=2.5){const k=t/d;if(solidAt(ax+(bx-ax)*k,ay+(by-ay)*k,az+(bz-az)*k))return false}return true}
+function losClear(ax,ay,az,bx,by,bz){const d=Math.hypot(bx-ax,bz-az);for(let t=1;t<d;t+=.6){const k=t/d;if(solidAt(ax+(bx-ax)*k,ay+(by-ay)*k,az+(bz-az)*k))return false}return true}
 /* ============ IA DE TRAFICO ============ */
 function pickDir(v){
   const cur=v.dir,opts=[];
