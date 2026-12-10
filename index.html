@@ -235,7 +235,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v25.5</div>
+  <div id="ver">v25.6</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -261,6 +261,8 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
     <div id="lanTxt" style="margin-top:6px;font:11px monospace;word-break:break-all;opacity:.55;user-select:all"></div></div>
   <div id="mpStat">Crea una sala y pásale el código a tus amigos, o escribe el código de la sala de un amigo.</div>
 </div>
+    <div style="font:700 12px var(--font);letter-spacing:2px;opacity:.7;margin:0 0 6px">HORA DEL DÍA</div>
+    <div id="todP" style="display:flex;gap:6px;margin:0 0 12px"><button data-h="6.6">AMANECER</button><button data-h="12">DÍA</button><button data-h="17.6">ATARDECER</button><button data-h="22">NOCHE</button></div>
     <div style="font:700 12px var(--font);letter-spacing:2px;opacity:.7;margin:0 0 6px">GRÁFICOS</div>
     <div id="gfx" style="display:flex;gap:6px;margin:0 0 4px"><button data-g="0">NORMAL</button><button data-g="1">MEDIO</button><button data-g="2">ALTO</button><button data-g="3">ULTRA</button></div>
     <div id="gfxT" style="font:12px var(--font);opacity:.6;margin:0 0 12px"></div>
@@ -283,6 +285,8 @@ const isTouch=(matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchsta
 if(isTouch)document.body.classList.add('touch');
 
 const canvas=$('c');
+let todPick=null;document.querySelectorAll('#todP button').forEach(b=>{b.style.cssText='flex:1;padding:8px 2px;border-radius:10px;border:1px solid var(--line);background:transparent;color:#fff;font:700 11px var(--font);letter-spacing:.5px';
+  b.onclick=()=>{const on=todPick===+b.dataset.h;todPick=on?null:+b.dataset.h;document.querySelectorAll('#todP button').forEach(x=>{const a=todPick!==null&&+x.dataset.h===todPick;x.style.borderColor=a?'#ffd23f':'';x.style.background=a?'rgba(255,210,63,.18)':'transparent'})}});
 let GFX=0;try{GFX=Math.max(0,Math.min(3,+localStorage.getItem('ca:gfx')||0))}catch(e){}
 const renderer=new THREE.WebGLRenderer({canvas,antialias:GFX>0,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[isTouch?1.25:1.5,isTouch?1.75:2,isTouch?2:2.5,isTouch?1.1:2.5][GFX]));
@@ -2398,7 +2402,7 @@ function loadGame(){
 setInterval(saveGame,4000);addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
 if(hasSave){$('go').textContent='CONTINUAR';$('newGame').style.display='block';$('newGame').addEventListener('click',()=>{if(!confirm('¿Borrar tu partida y empezar de cero?'))return;try{localStorage.removeItem('ca:save');localStorage.removeItem('ca:ms')}catch(e){}location.reload()})}
 $('go').addEventListener('click',()=>{
-  $('start').style.display='none';started=true;initAudio();last=performance.now();const lm=loadGame();setTimeout(()=>{missionStart();if(lm)note(lm);else if(hasSave)note('Continúas donde te quedaste')},400);
+  $('start').style.display='none';started=true;initAudio();last=performance.now();const lm=loadGame();if(todPick!==null)tod=todPick;setTimeout(()=>{missionStart();if(lm)note(lm);else if(hasSave)note('Continúas donde te quedaste')},400);
   if(!isTouch&&canvas.requestPointerLock){try{canvas.requestPointerLock()}catch(e){}}
 });
 requestAnimationFrame(frame);
