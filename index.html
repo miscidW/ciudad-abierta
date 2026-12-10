@@ -235,7 +235,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v25.1</div>
+  <div id="ver">v25.2</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -2033,13 +2033,14 @@ function ultraSky(dt,day,tw,sunUp){
     sp.material.opacity=.12+.5*day;sp.material.color.setRGB(.3+.7*day+tw*.35,.32+.68*day+tw*.05,.4+.6*day-tw*.1)}
   uGlare.position.copy(sunDisc.position);uGlare.visible=sunUp;uGlare.material.opacity=Math.max(0,day*.55+tw*.25)}
 /* resolucion adaptativa: baja la nitidez si hay pocos FPS y la sube si sobran */
+const fpsEl=document.createElement('div');fpsEl.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:50;font:700 12px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:8px;pointer-events:none';document.body.appendChild(fpsEl);
 let fpsT=0,fpsN=0,curPR=renderer.getPixelRatio();const maxPR=curPR,verBase=$('ver').textContent;
 function adaptRes(raw){
   if(raw>.5)return;fpsT+=raw;fpsN++;
   if(fpsT>=1.5){const f=fpsN/fpsT;fpsT=fpsN=0;
     if(GFX>0){let np=curPR;if(f<28)np=Math.max(.65,curPR-.2);else if(f>54)np=Math.min(maxPR,curPR+.1);
       if(Math.abs(np-curPR)>.01){curPR=np;renderer.setPixelRatio(np);resize()}}
-    $('ver').textContent=verBase+' · '+Math.round(f)+' fps'+(GFX>0?' · '+curPR.toFixed(2)+'x':'')}}
+    fpsEl.textContent=Math.round(f)+' FPS'+(GFX>0?' · '+curPR.toFixed(2)+'x':'')+' · '+['NORMAL','MEDIO','ALTO','ULTRA'][GFX]}}
 /* ============ BUCLE ============ */
 let last=performance.now(),orbit=0;
 function frame(now){
