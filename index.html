@@ -235,7 +235,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v28</div>
+  <div id="ver">v28.1</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -2389,7 +2389,7 @@ function updVC(dt){
   if(c.ph==='go'){
     if(!c.cur){let bd=1e9;for(const b of c.q){const d=Math.hypot(b.x-player.x,b.z-player.z);if(d<bd){bd=d;c.cur=b}}
       if(!c.cur)c.ph='out'}
-    if(c.cur){tx=c.cur.x-.9;tz=c.cur.z;
+    if(c.cur){tx=c.cur.x-.6;tz=c.cur.z;
       if(Math.hypot(tx-player.x,tz-player.z)<.25){c.ph='grab';c.gt=0}}}
   if(c.ph==='out'){tx=BKX+4.4;tz=BKZ;if(Math.hypot(tx-player.x,tz-player.z)<.4)c.dn=true}
   if(c.ph==='grab'){grab=true;c.gt+=dt;const b=c.cur;player.face+=wrapA(Math.atan2(b.x-player.x,b.z-player.z)-player.face)*Math.min(1,16*dt);
@@ -2399,7 +2399,7 @@ function updVC(dt){
     player.x+=dx/d*st;player.z+=dz/d*st;player.face+=wrapA(Math.atan2(dx,dz)-player.face)*Math.min(1,18*dt);player.walkPh+=8*dt*2.4}
   player.y=groundAt(player.x,player.z,player.y+.5);
   poseHuman(human,player.x,player.y,player.z,player.face,spd?8:0,player.walkPh,false,false,0,false,false,false);
-  human.body.rotation.x=grab?.55:0;if(grab){human.armL.rotation.x=human.armR.rotation.x=-1.9}
+  human.body.rotation.x=0;if(grab){const k=Math.sin(Math.min(1,c.gt/.32)*Math.PI);human.g.position.y-=.52*k;human.legL.rotation.x=human.legR.rotation.x=-1.2*k;human.armL.rotation.x=human.armR.rotation.x=-1.25*k}
   if(c.dn||c.t>14){
     human.body.rotation.x=0;player.x=BKX+4.4;player.z=BKZ;player.face=-Math.PI/2;
     if(c.t>14)for(const b of BAGS)if(!b.got){b.got=true;b.m.visible=false;sm.loot+=2500;sm.bags++}
