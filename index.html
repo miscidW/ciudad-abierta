@@ -235,7 +235,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v27.1</div>
+  <div id="ver">v28</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -1822,6 +1822,7 @@ function updDlg(dt){
   input.use=false;input.jump=false;
   if(dlg.phase==='garage'){yaw+=dt*.55;return}
   if(dlg.phase==='cine'){updCine(dt);return}
+  if(dlg.phase==='vcine'){updVC(dt);return}
   if(dlg.phase!=='walk'&&dlg.phase!=='talk'&&dlg.phase!=='fadeout'){return}
   wMeshes.forEach(m=>{if(m)m.visible=false});
   npc.face+=wrapA(Math.atan2(player.x-npc.x,player.z-npc.z)-npc.face)*Math.min(1,6*dt);
@@ -1848,6 +1849,8 @@ function updDlg(dt){
   poseHuman(human,player.x,player.y,player.z,player.face,spd,player.walkPh,false,false,0,false,false,false);
 }
 function dlgCam(dt){
+  if(dlg.on&&dlg.phase==='vcine'){const cx=BKX+6.7,cz=BKZ-5.3;camX+=(cx-camX)*Math.min(1,8*dt);camY+=(4.3-camY)*Math.min(1,8*dt);camZ+=(cz-camZ)*Math.min(1,8*dt);
+    camera.position.set(camX,camY,camZ);camera.lookAt(player.x,player.y+1.2,player.z);fov+=(68-fov)*Math.min(1,6*dt);if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}return true}
   if(!dlg.on||(dlg.phase!=='walk'&&dlg.phase!=='talk'&&dlg.phase!=='cine'))return false;
   const mx=(player.x+npc.x)/2,mz=(player.z+npc.z)/2,dx=player.x-npc.x,dz=player.z-npc.z,l=Math.hypot(dx,dz)||1;
   let px=dz/l,pz=-dx/l,cx=mx+px*4.4,cz=mz+pz*4.4;
@@ -1970,7 +1973,7 @@ function updMission(dt){
   bwUpd(dt);smUpd(dt);clubUpd(dt);
   if(ms.stage===0&&player.veh&&!player.veh.isBike){ms.stage=1;msSave()}
   if(ms.stage===1&&!ms.met&&!player.veh&&!dlg.on&&!player.dead&&!esc.on&&Math.hypot(player.x-npc.x,player.z-npc.z)<2.2){ms.met=true;msSave();dlgStart(D0.concat(D1),showCard,true)}
-  if(player.dead&&dlg.on&&(dlg.phase==='cine'||dlg.phase==='walk'||dlg.phase==='talk'||dlg.phase==='fadeout'))dlgEnd();
+  if(player.dead&&dlg.on&&(dlg.phase==='cine'||dlg.phase==='vcine'||dlg.phase==='walk'||dlg.phase==='talk'||dlg.phase==='fadeout'))dlgEnd();
   const t=msTarget();
   if(t){const pu=.28+.1*Math.sin(gameTime*4);bcn.material.opacity=pu;bcn.position.set(t.x,75,t.z);bcn.visible=true}else bcn.visible=false;
   objT-=dt;if(objT<=0){objT=.25;
@@ -2341,6 +2344,7 @@ function smHeist(){
   for(let i=0;i<2;i++){const p=pedFromPool(true);if(p){placePed(p,BKX-46-i*3,BKZ+rnd(-10,10));p.leave=false;p.lt=0}}}
 function smOpenVault(){sm.open=true;vaultCol.h=0;vaultDoor.visible=false;for(const b of BAGS){b.m.visible=true;b.got=false}note('¡La bóveda está abierta! Agarra el dinero')}
 function smReset(){
+  vc=null;if(vcSacks)vcSacks.forEach(m=>m.visible=false);if(human)human.body.rotation.x=0;
   sm.stage=0;sm.t=0;sm.loot=0;sm.bags=0;sm.open=false;
   if(vaultCol){vaultCol.h=vaultCol.h0;vaultDoor.visible=true}
   for(const b of BAGS){b.got=false;b.m.visible=false}
@@ -2369,6 +2373,39 @@ function smPose(dt){
     }else if(!talk){const dp=Math.hypot(player.x-b.x,player.z-b.z);b.face+=wrapA((dp<18?Math.atan2(player.x-b.x,player.z-b.z):b.f0)-b.face)*Math.min(1,3*dt)}
     b.gun.visible=armed;b.y=groundAt(b.x,b.z,b.y+.5);
     poseHuman(b.h,b.x,b.y,b.z,b.face,spd,b.ph,armed,false,0,false,false,false)}}
+/* cinematica de la boveda */
+let vc=null,vcSacks=null;
+function vcStart(){
+  const rem=BAGS.filter(b=>!b.got);if(!rem.length)return;
+  if(!vcSacks){vcSacks=[];for(let k=0;k<6;k++){const m=mk([boxG(.5,.3,.34,0,0,0,0x2f7d3a),boxG(.3,.1,.2,0,.2,0,0x2f7d3a),boxG(.2,.2,.04,0,0,.18,0xf2c200)]);m.position.set((k%2-.5)*.42,1.2+(k>>1)*.3,-.4);m.visible=false;human.g.add(m);vcSacks.push(m)}}
+  vcSacks.forEach((m,k)=>m.visible=k<sm.bags);
+  dlg.on=true;dlg.phase='vcine';dlg.cs=null;document.body.classList.add('talking');$('dlg').style.display='none';
+  player.vx=player.vz=0;input.use=false;input.jump=false;
+  vc={t:0,q:rem,cur:null,ph:'go',gt:0,dn:false};showBanner('¡AL DINERO!',1200)}
+function updVC(dt){
+  const c=vc;if(!c){dlgEnd();return}
+  wMeshes.forEach(m=>{if(m)m.visible=false});c.t+=dt;
+  let tx=player.x,tz=player.z,spd=0,grab=false;
+  if(c.ph==='go'){
+    if(!c.cur){let bd=1e9;for(const b of c.q){const d=Math.hypot(b.x-player.x,b.z-player.z);if(d<bd){bd=d;c.cur=b}}
+      if(!c.cur)c.ph='out'}
+    if(c.cur){tx=c.cur.x-.9;tz=c.cur.z;
+      if(Math.hypot(tx-player.x,tz-player.z)<.25){c.ph='grab';c.gt=0}}}
+  if(c.ph==='out'){tx=BKX+4.4;tz=BKZ;if(Math.hypot(tx-player.x,tz-player.z)<.4)c.dn=true}
+  if(c.ph==='grab'){grab=true;c.gt+=dt;const b=c.cur;player.face+=wrapA(Math.atan2(b.x-player.x,b.z-player.z)-player.face)*Math.min(1,16*dt);
+    if(!b.got&&c.gt>.12){b.got=true;b.m.visible=false;sm.loot+=2500;sm.bags++;if(vcSacks)vcSacks.forEach((m,k)=>m.visible=k<sm.bags);noise(.12,.12,500)}
+    if(c.gt>.3){c.q=c.q.filter(x=>x!==b);c.cur=null;c.ph=c.q.length?'go':'out'}}
+  else if(!c.dn){const dx=tx-player.x,dz=tz-player.z,d=Math.hypot(dx,dz)||1;spd=Math.min(8,d*14);const st=Math.min(d,8*dt);
+    player.x+=dx/d*st;player.z+=dz/d*st;player.face+=wrapA(Math.atan2(dx,dz)-player.face)*Math.min(1,18*dt);player.walkPh+=8*dt*2.4}
+  player.y=groundAt(player.x,player.z,player.y+.5);
+  poseHuman(human,player.x,player.y,player.z,player.face,spd?8:0,player.walkPh,false,false,0,false,false,false);
+  human.body.rotation.x=grab?.55:0;if(grab){human.armL.rotation.x=human.armR.rotation.x=-1.9}
+  if(c.dn||c.t>14){
+    human.body.rotation.x=0;player.x=BKX+4.4;player.z=BKZ;player.face=-Math.PI/2;
+    if(c.t>14)for(const b of BAGS)if(!b.got){b.got=true;b.m.visible=false;sm.loot+=2500;sm.bags++}
+    if(vcSacks)vcSacks.forEach(m=>m.visible=false);
+    vc=null;dlgEnd();
+    sm.stage=3;note('¡Botín: $'+sm.loot.toLocaleString('en-US')+'! Escapa en un auto');showBanner('¡ESCAPA!',1600)}}
 function smUpd(dt){
   if(!npcF)return;
   if(sm.stage===0&&HELI.length)heliUpd(dt);
@@ -2381,6 +2418,7 @@ function smUpd(dt){
     sm.alarmT-=dt;if(sm.alarmT<=0){sm.alarmT=.65;noise(.22,.18,1500)}
     if(!sm.open&&sm.t>=6)smOpenVault();
     sm.heliT-=dt;if(sm.heliT<=0&&HELI.length<2){heliSpawn();sm.heliT=12}
+    if(sm.open&&!player.veh&&!player.dead&&!dlg.on&&px>BKX+5.2&&px<BKX+13&&Math.abs(pz-BKZ)<3&&BAGS.some(b=>!b.got)){vcStart();return}
     if(sm.open&&!player.dead)for(const b of BAGS)if(!b.got&&Math.hypot(b.x-px,b.z-pz)<2.2&&player.y<3){b.got=true;b.m.visible=false;sm.bags++;sm.loot+=2500;note('Botín: $'+sm.loot.toLocaleString('en-US')+' ('+sm.bags+'/6)');
       if(sm.bags>=6){sm.stage=3;note('¡Tienes todo el dinero! Escapa en un auto')}}
   }else if(sm.stage===3){
