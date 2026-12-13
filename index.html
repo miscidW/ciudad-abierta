@@ -235,7 +235,7 @@ body.talking .tb,body.talking .ab,body.talking .zb,body.talking #fist,body.talki
 <div id="start">
   <button id="gear" aria-label="Controles">⚙</button>
   <button id="charBtn" aria-label="Tu personaje">👤</button>
-  <div id="ver">v27</div>
+  <div id="ver">v27.1</div>
   <div class="card">
     <h1>CIUDAD<br><span>ABIERTA</span></h1>
     <p>Una ciudad enorme para ti solo. Roba un auto o una moto, sube a los rascacielos, usa las armas que quieras. Si atropellas o disparas a la gente, la policía te va a buscar.</p>
@@ -2473,20 +2473,32 @@ function clubUpd(dt){
   if(song)club.audio.volume=Math.max(0,Math.min(1,vol*.9));
   club.synth=!song&&d<100;
   if(club.synth){clubSynth();if(club.g)club.g.gain.value=vol*.5}else if(club.g)club.g.gain.value=0}
+const YTK='AIzaSyB55W5uWb_x4GvvINcf8AOZntF40iwV_fg';
+function ytLoad(cb){
+  if(club.yt&&club.yt.loadVideoById){cb();return}
+  club.ytq=cb;if(club.ytl)return;club.ytl=true;
+  let d=document.getElementById('ytP');if(!d){d=document.createElement('div');d.style.cssText='position:fixed;left:-300px;bottom:0;width:200px;height:200px;pointer-events:none';d.innerHTML='<div id="ytP"></div>';document.body.appendChild(d)}
+  window.onYouTubeIframeAPIReady=()=>{club.yt=new YT.Player('ytP',{width:200,height:200,playerVars:{playsinline:1},events:{onReady:()=>{if(club.ytq){club.ytq();club.ytq=null}},onStateChange:e=>{if(e.data===0)club.yt.playVideo()}}})};
+  const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc)}
 function clubOpen(){
   try{document.exitPointerLock()}catch(e){}
   let o=$('clubUI');
   if(!o){o=document.createElement('div');o.id='clubUI';o.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(8,4,16,.92);display:flex;flex-direction:column;align-items:center;padding:18px 14px;color:#fff;font-family:sans-serif;overflow:auto';
-   o.innerHTML='<div style="font-size:22px;font-weight:bold;color:#ff7ae8;text-shadow:0 0 12px #ff2bd6;margin-bottom:10px">🎧 CLUB NEÓN</div><div style="display:flex;gap:6px;width:100%;max-width:440px"><input id="clubQ" placeholder="Nombre de la canción o artista" style="flex:1;min-width:0;padding:12px;font-size:16px;border-radius:8px;border:2px solid #20e8ff;background:#150f26;color:#fff"><button id="clubGo" style="padding:12px 16px;font-size:16px;border-radius:8px;border:0;background:#ff2bd6;color:#fff;font-weight:bold">Buscar</button></div><div id="clubNow" style="margin:10px 0;font-size:14px;color:#b6ff2b"></div><div id="clubRes" style="width:100%;max-width:440px"></div><div style="display:flex;gap:8px;margin-top:12px"><button id="clubStop" style="padding:10px 14px;border-radius:8px;border:0;background:#444;color:#fff">Quitar canción</button><button id="clubX" style="padding:10px 18px;border-radius:8px;border:0;background:#20e8ff;color:#000;font-weight:bold">Cerrar</button></div><div style="margin-top:10px;font-size:12px;opacity:.6;max-width:440px;text-align:center">Se escuchan fragmentos de 30 segundos en repetición. Necesita internet.</div>';
+   o.innerHTML='<div style="font-size:22px;font-weight:bold;color:#ff7ae8;text-shadow:0 0 12px #ff2bd6;margin-bottom:10px">🎧 CLUB NEÓN</div><div style="display:flex;gap:6px;width:100%;max-width:440px"><input id="clubQ" placeholder="Nombre de la canción o artista" style="flex:1;min-width:0;padding:12px;font-size:16px;border-radius:8px;border:2px solid #20e8ff;background:#150f26;color:#fff"><button id="clubGo" style="padding:12px 16px;font-size:16px;border-radius:8px;border:0;background:#ff2bd6;color:#fff;font-weight:bold">Buscar</button></div><div id="clubNow" style="margin:10px 0;font-size:14px;color:#b6ff2b"></div><div id="clubRes" style="width:100%;max-width:440px"></div><div style="display:flex;gap:8px;margin-top:12px"><button id="clubStop" style="padding:10px 14px;border-radius:8px;border:0;background:#444;color:#fff">Quitar canción</button><button id="clubX" style="padding:10px 18px;border-radius:8px;border:0;background:#20e8ff;color:#000;font-weight:bold">Cerrar</button></div><div style="margin-top:10px;font-size:12px;opacity:.6;max-width:440px;text-align:center">Búsqueda en YouTube. Necesita internet.</div>';
    document.body.appendChild(o);
    const q=$('clubQ');['keydown','keyup','keypress'].forEach(ev=>q.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter')go()}));
    const res=$('clubRes');
-   function go(){const s=q.value.trim();if(!s)return;res.innerHTML='<div style="opacity:.7">Buscando…</div>';
-    fetch('https://itunes.apple.com/search?media=music&entity=song&limit=6&term='+encodeURIComponent(s)).then(r=>r.json()).then(j=>{
-     const a=(j.results||[]).filter(r=>r.previewUrl);if(!a.length){res.innerHTML='<div>No encontré esa música.</div>';return}
-     res.innerHTML='';for(const r of a){const b=document.createElement('button');b.style.cssText='display:block;width:100%;text-align:left;margin:5px 0;padding:11px;border-radius:8px;border:1px solid #8a3cff;background:#1b1233;color:#fff;font-size:15px';b.textContent='▶ '+r.trackName+' — '+r.artistName;
-      b.onclick=()=>{if(club.audio){club.audio.pause()}const au=new Audio(r.previewUrl);au.loop=true;au.volume=.9;au.play().catch(()=>{});club.audio=au;club.song=r.trackName+' - '+r.artistName;$('clubNow').textContent='Sonando: '+club.song;note('Sonando: '+r.trackName);o.style.display='none'};res.appendChild(b)}
-    }).catch(()=>{res.innerHTML='<div>Sin conexión: no se pudo buscar.</div>'})}
+   const dec=t=>{const e=document.createElement('textarea');e.innerHTML=t;return e.value};
+   function pick1(t,sub,url,yid){if(club.audio)club.audio.pause();
+    if(yid){ytLoad(()=>{club.yt.loadVideoById(yid);club.yt.setVolume(90);club.yt.playVideo()});club.audio={paused:false,set volume(v){try{club.yt.setVolume(v*100)}catch(e){}},pause(){this.paused=true;try{club.yt.stopVideo()}catch(e){}}}}
+    else{const au=new Audio(url);au.loop=true;au.volume=.9;au.play().catch(()=>{});club.audio=au}
+    club.song=t+(sub?' - '+sub:'');note('Sonando: '+t);o.style.display='none'}
+   function show(list){res.innerHTML='';for(const r of list){const b=document.createElement('button');b.style.cssText='display:block;width:100%;text-align:left;margin:5px 0;padding:11px;border-radius:8px;border:1px solid #8a3cff;background:#1b1233;color:#fff;font-size:15px';b.textContent='▶ '+r.t+(r.a?' — '+r.a:'');b.onclick=()=>pick1(r.t,r.a,r.u,r.y);res.appendChild(b)}}
+   function itunes(s){fetch('https://itunes.apple.com/search?media=music&entity=song&limit=6&term='+encodeURIComponent(s)).then(r=>r.json()).then(j=>{const a=(j.results||[]).filter(r=>r.previewUrl).map(r=>({t:r.trackName,a:r.artistName,u:r.previewUrl}));if(!a.length){res.innerHTML='<div>No encontré esa música.</div>';return}show(a)}).catch(()=>{res.innerHTML='<div>Sin conexión: no se pudo buscar.</div>'})}
+   function go(){const s=q.value.trim();if(!s)return;res.innerHTML='<div style="opacity:.7">Buscando en YouTube…</div>';ytLoad(()=>{});
+    fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=6&q='+encodeURIComponent(s)+'&key='+YTK).then(r=>r.json()).then(j=>{
+     if(j.error||!j.items||!j.items.length){res.innerHTML='<div>YouTube no respondió, busco versión corta…</div>';itunes(s);return}
+     show(j.items.map(i=>({t:dec(i.snippet.title),a:dec(i.snippet.channelTitle),y:i.id.videoId})))}).catch(()=>itunes(s))}
    $('clubGo').onclick=go;$('clubX').onclick=()=>{o.style.display='none'};
    $('clubStop').onclick=()=>{if(club.audio){club.audio.pause();club.audio=null}club.song='';$('clubNow').textContent='';};
   }
